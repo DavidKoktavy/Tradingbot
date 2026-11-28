@@ -33,10 +33,9 @@ Design decisions:
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 from enum import StrEnum
-from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -58,7 +57,7 @@ class Signal(BaseModel):
     model_config = {"frozen": True}
 
     signal_id: str = Field(default_factory=lambda: __import__("uuid").uuid4().hex)
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(UTC))
     instrument: Instrument
     direction: SignalDirection
     strength: float = Field(default=0.0, ge=0.0, le=1.0)
@@ -82,7 +81,7 @@ class StrategyContext(BaseModel):
     bars: list[Bar]
     snapshot: MarketSnapshot | None = None
     position: Position | None = None
-    equity: Decimal = Decimal("0")
+    equity: Decimal = Decimal(0)
 
     @property
     def closes(self) -> list[float]:
@@ -94,7 +93,7 @@ class StrategyContext(BaseModel):
 
     @property
     def current_quantity(self) -> Decimal:
-        return self.position.quantity if self.position else Decimal("0")
+        return self.position.quantity if self.position else Decimal(0)
 
     @property
     def is_long(self) -> bool:
@@ -224,9 +223,9 @@ class Strategy(ABC):
         """A nominal request. The risk engine sizes the trade; this is
         only an upper bound expressing 'I'd take up to this much'."""
         if context.equity <= 0 or price <= 0:
-            return Decimal("1")
+            return Decimal(1)
         nominal = (context.equity * Decimal("0.10")) / price
-        return max(Decimal("1"), nominal.quantize(Decimal("1")))
+        return max(Decimal(1), nominal.quantize(Decimal(1)))
 
     def has_enough_history(self, context: StrategyContext) -> bool:
         return len(context.bars) >= self.min_bars

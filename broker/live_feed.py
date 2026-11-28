@@ -27,7 +27,7 @@ Design decisions:
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import structlog
 
@@ -176,7 +176,7 @@ class LiveMarketDataFeed:
             return ts.replace(hour=0, minute=0, second=0, microsecond=0)
         seconds = int(period.total_seconds())
         epoch = int(ts.timestamp())
-        return datetime.fromtimestamp(epoch - (epoch % seconds), tz=timezone.utc)
+        return datetime.fromtimestamp(epoch - (epoch % seconds), tz=UTC)
 
     async def run_ingest(self, poll_seconds: float = 1.0) -> None:
         """Background task: poll snapshots and fold them into bars.

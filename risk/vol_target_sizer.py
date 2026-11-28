@@ -57,7 +57,7 @@ class VolTargetSizingResult(BaseModel):
     detail: str = ""
     annualised_volatility: float | None = None
     target_weight: float | None = None
-    risk_amount: Decimal = Decimal("0")  # interface parity with SizingResult
+    risk_amount: Decimal = Decimal(0)  # interface parity with SizingResult
 
     @property
     def is_tradeable(self) -> bool:
@@ -94,12 +94,12 @@ class VolatilityTargetPositionSizer:
     ) -> VolTargetSizingResult:
         if equity <= 0 or entry_price <= 0:
             return VolTargetSizingResult(
-                quantity=Decimal("0"), method="none",
+                quantity=Decimal(0), method="none",
                 detail="Non-positive equity or entry price",
             )
         if atr is None or atr <= 0:
             return VolTargetSizingResult(
-                quantity=Decimal("0"),
+                quantity=Decimal(0),
                 method="none",
                 detail="No ATR-based volatility estimate available; refusing to size",
             )
@@ -143,7 +143,7 @@ class VolatilityTargetPositionSizer:
 
     def _round(self, quantity: Decimal) -> Decimal:
         if quantity <= 0:
-            return Decimal("0")
+            return Decimal(0)
         if self._allow_fractional:
             return quantity.quantize(Decimal("0.0001"), rounding=ROUND_DOWN)
-        return quantity.quantize(Decimal("1"), rounding=ROUND_DOWN)
+        return quantity.quantize(Decimal(1), rounding=ROUND_DOWN)

@@ -70,7 +70,7 @@ class StrategyEngine:
                         rationale=signal.rationale,
                         has_intent=intent is not None,
                     )
-            except Exception as exc:  # noqa: BLE001 — isolate strategy faults
+            except Exception as exc:
                 self._failures[strategy.name] += 1
                 log.error(
                     "strategy.failed",

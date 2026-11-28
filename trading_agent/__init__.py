@@ -9,4 +9,4 @@ documentation specifies.
 
 from app.cli import build_parser, main
 
-__all__ = ["main", "build_parser"]
+__all__ = ["build_parser", "main"]

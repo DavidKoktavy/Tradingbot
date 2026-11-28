@@ -98,7 +98,7 @@ class MetricsRegistry:
         except Exception as exc:  # noqa: BLE001
             log.error("metrics.observe_failed", metric=name, error=str(exc))
 
-    def timer(self, name: str, **labels: str) -> "_Timer":
+    def timer(self, name: str, **labels: str) -> _Timer:
         return _Timer(self, name, labels)
 
     # ---- reads ------------------------------------------------------------
@@ -165,7 +165,7 @@ class _Timer:
         self._labels = labels
         self._start = 0.0
 
-    def __enter__(self) -> "_Timer":
+    def __enter__(self) -> _Timer:
         self._start = time.perf_counter()
         return self
 

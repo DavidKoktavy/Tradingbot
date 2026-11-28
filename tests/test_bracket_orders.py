@@ -44,7 +44,7 @@ def _intent(**kw: Any) -> OrderIntent:
     defaults: dict[str, Any] = dict(
         instrument=AAPL,
         side=OrderSide.BUY,
-        quantity=Decimal("100"),
+        quantity=Decimal(100),
         order_type=OrderType.MARKET,
         source="momentum",
     )
@@ -117,13 +117,13 @@ class _FakeIB:
 
 
 def test_bracket_has_parent_and_both_children():
-    order = _order(stop_loss=Decimal("95"), take_profit=Decimal("110"))
+    order = _order(stop_loss=Decimal(95), take_profit=Decimal(110))
     orders = _to_ib_bracket(order, _Counter())
     assert len(orders) == 3
 
 
 def test_children_reference_parent_order_id():
-    order = _order(stop_loss=Decimal("95"), take_profit=Decimal("110"))
+    order = _order(stop_loss=Decimal(95), take_profit=Decimal(110))
     parent, *children = _to_ib_bracket(order, _Counter())
     assert parent.orderId
     for child in children:
@@ -133,13 +133,13 @@ def test_children_reference_parent_order_id():
 def test_only_the_last_order_transmits():
     """The whole point of transmit=False: no window in which the entry is
     live at the broker without its protective exits attached."""
-    order = _order(stop_loss=Decimal("95"), take_profit=Decimal("110"))
+    order = _order(stop_loss=Decimal(95), take_profit=Decimal(110))
     orders = _to_ib_bracket(order, _Counter())
     assert [o.transmit for o in orders] == [False, False, True]
 
 
 def test_children_share_one_oca_group():
-    order = _order(stop_loss=Decimal("95"), take_profit=Decimal("110"))
+    order = _order(stop_loss=Decimal(95), take_profit=Decimal(110))
     _parent, *children = _to_ib_bracket(order, _Counter())
     groups = {c.ocaGroup for c in children}
     assert len(groups) == 1
@@ -147,22 +147,22 @@ def test_children_share_one_oca_group():
 
 
 def test_oca_group_is_unique_per_order():
-    a = _order(stop_loss=Decimal("95"), take_profit=Decimal("110"))
-    b = _order(stop_loss=Decimal("95"), take_profit=Decimal("110"))
+    a = _order(stop_loss=Decimal(95), take_profit=Decimal(110))
+    b = _order(stop_loss=Decimal(95), take_profit=Decimal(110))
     _, *ca = _to_ib_bracket(a, _Counter())
     _, *cb = _to_ib_bracket(b, _Counter())
     assert ca[0].ocaGroup != cb[0].ocaGroup
 
 
 def test_buy_entry_produces_sell_exits():
-    order = _order(side=OrderSide.BUY, stop_loss=Decimal("95"), take_profit=Decimal("110"))
+    order = _order(side=OrderSide.BUY, stop_loss=Decimal(95), take_profit=Decimal(110))
     _parent, *children = _to_ib_bracket(order, _Counter())
     assert all(c.action == "SELL" for c in children)
 
 
 def test_sell_entry_produces_buy_exits():
     order = _order(
-        side=OrderSide.SELL, stop_loss=Decimal("110"), take_profit=Decimal("95")
+        side=OrderSide.SELL, stop_loss=Decimal(110), take_profit=Decimal(95)
     )
     _parent, *children = _to_ib_bracket(order, _Counter())
     assert all(c.action == "BUY" for c in children)
@@ -172,28 +172,28 @@ def test_exit_quantity_matches_entry_quantity():
     """A partial exit would leave a residual position the risk model does
     not know about."""
     order = _order(
-        quantity=Decimal("37"), stop_loss=Decimal("95"), take_profit=Decimal("110")
+        quantity=Decimal(37), stop_loss=Decimal(95), take_profit=Decimal(110)
     )
     orders = _to_ib_bracket(order, _Counter())
     assert all(float(o.totalQuantity) == 37.0 for o in orders)
 
 
 def test_stop_child_uses_stop_price():
-    order = _order(stop_loss=Decimal("95.5"), take_profit=Decimal("110"))
+    order = _order(stop_loss=Decimal("95.5"), take_profit=Decimal(110))
     _parent, *children = _to_ib_bracket(order, _Counter())
     stop = next(c for c in children if c.orderType == "STP")
     assert stop.auxPrice == pytest.approx(95.5)
 
 
 def test_take_profit_child_uses_limit_price():
-    order = _order(stop_loss=Decimal("95"), take_profit=Decimal("110.25"))
+    order = _order(stop_loss=Decimal(95), take_profit=Decimal("110.25"))
     _parent, *children = _to_ib_bracket(order, _Counter())
     limit = next(c for c in children if c.orderType == "LMT")
     assert limit.lmtPrice == pytest.approx(110.25)
 
 
 def test_stop_only_produces_two_orders():
-    order = _order(stop_loss=Decimal("95"))
+    order = _order(stop_loss=Decimal(95))
     orders = _to_ib_bracket(order, _Counter())
     assert len(orders) == 2
     assert orders[-1].transmit is True
@@ -201,7 +201,7 @@ def test_stop_only_produces_two_orders():
 
 
 def test_take_profit_only_produces_two_orders():
-    order = _order(take_profit=Decimal("110"))
+    order = _order(take_profit=Decimal(110))
     orders = _to_ib_bracket(order, _Counter())
     assert len(orders) == 2
     assert orders[1].orderType == "LMT"
@@ -217,15 +217,15 @@ def test_no_exits_produces_a_single_transmitting_parent():
 def test_children_carry_our_order_ref_for_reconciliation():
     """Broker callbacks must be matchable to local state across a
     reconnect, including for the children."""
-    order = _order(stop_loss=Decimal("95"), take_profit=Decimal("110"))
+    order = _order(stop_loss=Decimal(95), take_profit=Decimal(110))
     for ib_order in _to_ib_bracket(order, _Counter()):
         assert ib_order.orderRef == order.order_id
 
 
 def test_children_inherit_time_in_force():
     order = _order(
-        stop_loss=Decimal("95"),
-        take_profit=Decimal("110"),
+        stop_loss=Decimal(95),
+        take_profit=Decimal(110),
         time_in_force=TimeInForce.GTC,
     )
     for ib_order in _to_ib_bracket(order, _Counter()):
@@ -233,7 +233,7 @@ def test_children_inherit_time_in_force():
 
 
 def test_order_ids_are_distinct():
-    order = _order(stop_loss=Decimal("95"), take_profit=Decimal("110"))
+    order = _order(stop_loss=Decimal(95), take_profit=Decimal(110))
     orders = _to_ib_bracket(order, _Counter())
     ids = [o.orderId for o in orders]
     assert len(set(ids)) == len(ids)
@@ -245,7 +245,7 @@ def test_order_ids_are_distinct():
 async def test_gateway_places_three_orders_for_a_bracket():
     ib = _FakeIB()
     gateway = IBKROrderGateway(ib)
-    order = _order(stop_loss=Decimal("95"), take_profit=Decimal("110"))
+    order = _order(stop_loss=Decimal(95), take_profit=Decimal(110))
     await gateway.place(order)
     assert len(ib.placed) == 3
 
@@ -253,7 +253,7 @@ async def test_gateway_places_three_orders_for_a_bracket():
 async def test_gateway_returns_the_parent_broker_id():
     ib = _FakeIB()
     gateway = IBKROrderGateway(ib)
-    order = _order(stop_loss=Decimal("95"), take_profit=Decimal("110"))
+    order = _order(stop_loss=Decimal(95), take_profit=Decimal(110))
     broker_id = await gateway.place(order)
     assert broker_id == str(ib.placed[0].orderId)
 
@@ -270,7 +270,7 @@ async def test_brackets_can_be_disabled():
     must still be able to trade, explicitly and visibly."""
     ib = _FakeIB()
     gateway = IBKROrderGateway(ib, use_brackets=False)
-    order = _order(stop_loss=Decimal("95"), take_profit=Decimal("110"))
+    order = _order(stop_loss=Decimal(95), take_profit=Decimal(110))
     await gateway.place(order)
     assert len(ib.placed) == 1
 
@@ -280,7 +280,7 @@ async def test_cancelling_the_parent_cancels_the_children():
     position in the opposite direction with nothing to close it."""
     ib = _FakeIB()
     gateway = IBKROrderGateway(ib)
-    order = _order(stop_loss=Decimal("95"), take_profit=Decimal("110"))
+    order = _order(stop_loss=Decimal(95), take_profit=Decimal(110))
     broker_id = await gateway.place(order)
     await gateway.cancel(broker_id)
     assert len(ib.cancelled) == 3
@@ -297,7 +297,7 @@ async def test_bracket_without_an_id_source_fails_loudly():
     sequence and get orders silently rejected by IBKR."""
     ib = _FakeIB(with_client=False)
     gateway = IBKROrderGateway(ib)
-    order = _order(stop_loss=Decimal("95"), take_profit=Decimal("110"))
+    order = _order(stop_loss=Decimal(95), take_profit=Decimal(110))
     with pytest.raises(OrderSubmissionError):
         await gateway.place(order)
 
@@ -311,7 +311,7 @@ async def test_a_failed_child_cancel_does_not_hide_the_parent_cancel():
 
     ib = _BadCancelIB()
     gateway = IBKROrderGateway(ib)
-    order = _order(stop_loss=Decimal("95"), take_profit=Decimal("110"))
+    order = _order(stop_loss=Decimal(95), take_profit=Decimal(110))
     broker_id = await gateway.place(order)
     await gateway.cancel(broker_id)  # must not raise
     assert len(ib.cancelled) == 3

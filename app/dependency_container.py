@@ -25,10 +25,11 @@ from pathlib import Path
 
 import structlog
 
+import strategies  # noqa: F401 — import for side effect: registers built-in strategies
 from ai.decision_engine import AIDecisionEngine
 from ai.providers import AIProvider, AnthropicProvider, NullProvider
 from ai.regime_detector import RegimeDetector
-from app.config import Settings, TradingMode
+from app.config import Settings
 from app.mode_gate import ModeGate, gate_from_settings
 from broker.order_manager import BrokerOrderGateway, OrderManager
 from broker.simulated_broker import SimulatedBrokerGateway
@@ -50,7 +51,6 @@ from monitoring.metrics import MetricsRegistry
 from portfolio.portfolio_manager import AccountState, PortfolioManager
 from risk.kill_switch import EmergencyPolicy, KillSwitch, TradingHalt
 from risk.risk_engine import RiskEngine, RiskEngineLimits
-import strategies  # noqa: F401 — import for side effect: registers built-in strategies
 from strategies.base import Strategy
 from strategies.engine import StrategyEngine
 from strategies.registry import registry as strategy_registry
@@ -118,7 +118,7 @@ def build_container(
     symbols: list[str] | None = None,
     strategy_names: list[str] | None = None,
     gateway: BrokerOrderGateway | None = None,
-    initial_equity: Decimal = Decimal("100000"),
+    initial_equity: Decimal = Decimal(100000),
     audit_path: Path | str | None = None,
     repository: object | None = None,
 ) -> Container:

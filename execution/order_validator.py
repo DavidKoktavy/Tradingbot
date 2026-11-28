@@ -23,7 +23,7 @@ There is no other constructor path used by the execution engine.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 
 import structlog
@@ -34,7 +34,6 @@ from execution.execution_models import (
     OrderIntent,
     OrderSide,
     OrderState,
-    OrderType,
 )
 from execution.order_store import DuplicateOrderError, OrderStore
 from risk.decisions import RejectionReason, RiskAssessment, RiskDecision
@@ -53,7 +52,7 @@ class OrderValidator:
         order_store: OrderStore,
         *,
         tick_size: Decimal = Decimal("0.01"),
-        min_quantity: Decimal = Decimal("1"),
+        min_quantity: Decimal = Decimal(1),
     ) -> None:
         self._store = order_store
         self._tick_size = tick_size
@@ -67,7 +66,7 @@ class OrderValidator:
         snapshot: MarketSnapshot | None = None,
         now: datetime | None = None,
     ) -> RiskDecision:
-        now = now or datetime.now(timezone.utc)
+        now = now or datetime.now(UTC)
 
         if not assessment.approved:
             return RiskDecision.reject(

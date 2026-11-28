@@ -37,7 +37,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 
 import structlog
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 from data.models import Instrument
 from portfolio.positions import Position
@@ -154,7 +154,7 @@ class ExposureAssessment:
     approved: bool = False
     breaches: list[ExposureBreach] = field(default_factory=list)
     sector_exposure: dict[str, Decimal] = field(default_factory=dict)
-    correlated_exposure: Decimal = Decimal("0")
+    correlated_exposure: Decimal = Decimal(0)
 
     @property
     def reason(self) -> str | None:
@@ -202,7 +202,7 @@ class ExposureManager:
             if price is None:
                 continue
             sector = self._metadata.sector(key.split(":")[0])
-            out[sector] = out.get(sector, Decimal("0")) + position.exposure(price)
+            out[sector] = out.get(sector, Decimal(0)) + position.exposure(price)
         return out
 
     def evaluate(
@@ -228,7 +228,7 @@ class ExposureManager:
         # --- sector concentration ---
         exposures = self.sector_exposures(positions, prices)
         sector = self._metadata.sector(instrument)
-        projected = exposures.get(sector, Decimal("0")) + added
+        projected = exposures.get(sector, Decimal(0)) + added
         exposures[sector] = projected
         assessment.sector_exposure = exposures
 

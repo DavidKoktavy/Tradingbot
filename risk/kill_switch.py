@@ -28,7 +28,7 @@ Design decisions:
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import StrEnum
 
 import structlog
@@ -59,7 +59,7 @@ class KillSwitchTrigger(StrEnum):
 class KillSwitchEvent(BaseModel):
     trigger: KillSwitchTrigger
     detail: str
-    activated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    activated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     deactivated_at: datetime | None = None
 
 
@@ -137,7 +137,7 @@ class KillSwitch:
                 "Automated components must not clear the kill switch."
             )
         if self._current is not None:
-            self._current.deactivated_at = datetime.now(timezone.utc)
+            self._current.deactivated_at = datetime.now(UTC)
         log.warning(
             "kill_switch.deactivated",
             trigger=self._current.trigger if self._current else None,

@@ -22,7 +22,7 @@ process runs longer than a single watched session:
 
 from __future__ import annotations
 
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -49,31 +49,31 @@ AAPL = Instrument(symbol="AAPL")
 
 def test_restore_session_baseline_sets_an_unset_baseline():
     pm = PortfolioManager()
-    pm.restore_session_baseline(Decimal("100000"))
-    assert pm.start_of_day_equity == Decimal("100000")
+    pm.restore_session_baseline(Decimal(100000))
+    assert pm.start_of_day_equity == Decimal(100000)
 
 
 def test_restore_session_baseline_never_overwrites_an_existing_one():
     """This is the safety property: the method must not be usable to hand
     back a loss budget that has already been spent."""
     pm = PortfolioManager()
-    pm.restore_session_baseline(Decimal("100000"))
-    pm.restore_session_baseline(Decimal("90000"))
-    assert pm.start_of_day_equity == Decimal("100000")
+    pm.restore_session_baseline(Decimal(100000))
+    pm.restore_session_baseline(Decimal(90000))
+    assert pm.start_of_day_equity == Decimal(100000)
 
 
 def test_restore_before_update_account_wins():
     pm = PortfolioManager()
-    pm.restore_session_baseline(Decimal("100000"))
+    pm.restore_session_baseline(Decimal(100000))
     pm.update_account(
         AccountState(
-            equity=Decimal("96000"),
-            cash=Decimal("96000"),
-            buying_power=Decimal("96000"),
+            equity=Decimal(96000),
+            cash=Decimal(96000),
+            buying_power=Decimal(96000),
         )
     )
     # The 4k already lost today is still counted against the limit.
-    assert pm.start_of_day_equity == Decimal("100000")
+    assert pm.start_of_day_equity == Decimal(100000)
 
 
 def test_without_restore_a_restart_forgets_the_loss():
@@ -81,34 +81,34 @@ def test_without_restore_a_restart_forgets_the_loss():
     pm = PortfolioManager()
     pm.update_account(
         AccountState(
-            equity=Decimal("96000"),
-            cash=Decimal("96000"),
-            buying_power=Decimal("96000"),
+            equity=Decimal(96000),
+            cash=Decimal(96000),
+            buying_power=Decimal(96000),
         )
     )
-    assert pm.start_of_day_equity == Decimal("96000")
+    assert pm.start_of_day_equity == Decimal(96000)
 
 
 def test_start_new_session_still_rolls_the_day():
     """The deliberate reset must keep working — it is how a new trading
     day legitimately gets a fresh budget."""
     pm = PortfolioManager()
-    pm.restore_session_baseline(Decimal("100000"))
-    pm.start_new_session(Decimal("96000"))
-    assert pm.start_of_day_equity == Decimal("96000")
+    pm.restore_session_baseline(Decimal(100000))
+    pm.start_new_session(Decimal(96000))
+    assert pm.start_of_day_equity == Decimal(96000)
 
 
 def test_daily_pnl_reflects_the_restored_baseline():
     pm = PortfolioManager()
-    pm.restore_session_baseline(Decimal("100000"))
+    pm.restore_session_baseline(Decimal(100000))
     pm.update_account(
         AccountState(
-            equity=Decimal("97500"),
-            cash=Decimal("97500"),
-            buying_power=Decimal("97500"),
+            equity=Decimal(97500),
+            cash=Decimal(97500),
+            buying_power=Decimal(97500),
         )
     )
-    assert pm.daily_pnl({}) == Decimal("-2500")
+    assert pm.daily_pnl({}) == Decimal(-2500)
 
 
 @pytest.fixture()
@@ -129,16 +129,16 @@ def test_first_equity_of_day_returns_the_earliest_snapshot(repo):
             cash=Decimal(equity),
             buying_power=Decimal(equity),
         )
-    assert repo.first_equity_of_day() == Decimal("100000")
+    assert repo.first_equity_of_day() == Decimal(100000)
 
 
 def test_first_equity_of_day_ignores_other_days(repo):
     repo.save_account_snapshot(
-        equity=Decimal("100000"),
-        cash=Decimal("100000"),
-        buying_power=Decimal("100000"),
+        equity=Decimal(100000),
+        cash=Decimal(100000),
+        buying_power=Decimal(100000),
     )
-    yesterday = datetime.now(timezone.utc).date() - timedelta(days=1)
+    yesterday = datetime.now(UTC).date() - timedelta(days=1)
     assert repo.first_equity_of_day(day=yesterday) is None
 
 
@@ -150,27 +150,27 @@ def test_first_equity_of_day_survives_a_broken_database(tmp_path):
 
 def test_container_restores_the_baseline_from_the_repository(repo):
     repo.save_account_snapshot(
-        equity=Decimal("100000"),
-        cash=Decimal("100000"),
-        buying_power=Decimal("100000"),
+        equity=Decimal(100000),
+        cash=Decimal(100000),
+        buying_power=Decimal(100000),
     )
     container = build_container(
         Settings(),
         symbols=["AAPL"],
-        initial_equity=Decimal("96000"),  # equity after today's losses
+        initial_equity=Decimal(96000),  # equity after today's losses
         repository=repo,
     )
-    assert container.portfolio.start_of_day_equity == Decimal("100000")
+    assert container.portfolio.start_of_day_equity == Decimal(100000)
 
 
 def test_container_falls_back_to_live_equity_with_no_history(repo):
     container = build_container(
         Settings(),
         symbols=["AAPL"],
-        initial_equity=Decimal("96000"),
+        initial_equity=Decimal(96000),
         repository=repo,
     )
-    assert container.portfolio.start_of_day_equity == Decimal("96000")
+    assert container.portfolio.start_of_day_equity == Decimal(96000)
 
 
 def test_container_startup_survives_a_repository_that_raises():
@@ -186,10 +186,10 @@ def test_container_startup_survives_a_repository_that_raises():
     container = build_container(
         Settings(),
         symbols=["AAPL"],
-        initial_equity=Decimal("96000"),
+        initial_equity=Decimal(96000),
         repository=_Exploding(),
     )
-    assert container.portfolio.start_of_day_equity == Decimal("96000")
+    assert container.portfolio.start_of_day_equity == Decimal(96000)
 
 
 # ---- 2. persistent reconnect --------------------------------------------
@@ -426,7 +426,7 @@ def test_calendar_loads_for_a_known_exchange():
 def test_unknown_exchange_fails_closed():
     cal = ExchangeCalendar("NOT-A-REAL-EXCHANGE")
     assert not cal.is_available
-    assert cal.is_open(datetime(2026, 6, 15, 15, 0, tzinfo=timezone.utc)) is False
+    assert cal.is_open(datetime(2026, 6, 15, 15, 0, tzinfo=UTC)) is False
 
 
 def test_naive_timestamp_fails_closed():
@@ -438,12 +438,12 @@ def test_naive_timestamp_fails_closed():
 def test_open_during_a_regular_session():
     # Monday 15 June 2026, 15:00 UTC = 11:00 EDT.
     cal = ExchangeCalendar("SMART")
-    assert cal.is_open(datetime(2026, 6, 15, 15, 0, tzinfo=timezone.utc))
+    assert cal.is_open(datetime(2026, 6, 15, 15, 0, tzinfo=UTC))
 
 
 def test_closed_on_a_weekend():
     cal = ExchangeCalendar("SMART")
-    assert not cal.is_open(datetime(2026, 6, 13, 15, 0, tzinfo=timezone.utc))
+    assert not cal.is_open(datetime(2026, 6, 13, 15, 0, tzinfo=UTC))
 
 
 def test_closed_on_christmas_day():
@@ -462,14 +462,14 @@ def test_dst_summer_close_is_respected():
     17:00 CEST and an hour PAST the US close — the fixed window would
     have permitted an hour of after-hours trading every summer."""
     cal = ExchangeCalendar("SMART")
-    assert not cal.is_open(datetime(2026, 7, 15, 20, 30, tzinfo=timezone.utc))
+    assert not cal.is_open(datetime(2026, 7, 15, 20, 30, tzinfo=UTC))
 
 
 def test_dst_summer_open_is_respected():
     """And conversely: 13:30 UTC in July is 09:30 BST, a full hour before
     the 09:30 EDT open — the fixed window blocked the real first hour."""
     cal = ExchangeCalendar("SMART")
-    assert cal.is_open(datetime(2026, 7, 15, 14, 0, tzinfo=timezone.utc))
+    assert cal.is_open(datetime(2026, 7, 15, 14, 0, tzinfo=UTC))
 
 
 def test_describe_distinguishes_a_holiday_from_wrong_hours():
@@ -477,8 +477,8 @@ def test_describe_distinguishes_a_holiday_from_wrong_hours():
     today was never going to trade, the other says the bot ran at the
     wrong time of day."""
     cal = ExchangeCalendar("SMART")
-    holiday = cal.describe(datetime(2026, 12, 25, 15, 0, tzinfo=timezone.utc))
-    off_hours = cal.describe(datetime(2026, 6, 15, 2, 0, tzinfo=timezone.utc))
+    holiday = cal.describe(datetime(2026, 12, 25, 15, 0, tzinfo=UTC))
+    off_hours = cal.describe(datetime(2026, 6, 15, 2, 0, tzinfo=UTC))
     assert "not a trading session" in holiday
     assert "outside" in off_hours
 
@@ -494,9 +494,9 @@ def _engine(**kw) -> RiskEngine:
     portfolio = PortfolioManager()
     portfolio.update_account(
         AccountState(
-            equity=Decimal("100000"),
-            cash=Decimal("100000"),
-            buying_power=Decimal("100000"),
+            equity=Decimal(100000),
+            cash=Decimal(100000),
+            buying_power=Decimal(100000),
         )
     )
     return RiskEngine(
@@ -512,7 +512,7 @@ def _engine(**kw) -> RiskEngine:
 def test_engine_uses_the_calendar_when_one_is_configured():
     engine = _engine(exchange_calendar=ExchangeCalendar("SMART"))
     decision = engine._check_trading_hours(
-        datetime(2026, 12, 25, 15, 0, tzinfo=timezone.utc)
+        datetime(2026, 12, 25, 15, 0, tzinfo=UTC)
     )
     assert not decision.approved
     assert decision.reason is RejectionReason.OUTSIDE_TRADING_HOURS
@@ -521,7 +521,7 @@ def test_engine_uses_the_calendar_when_one_is_configured():
 def test_engine_approves_a_real_session_with_the_calendar():
     engine = _engine(exchange_calendar=ExchangeCalendar("SMART"))
     assert engine._check_trading_hours(
-        datetime(2026, 6, 15, 15, 0, tzinfo=timezone.utc)
+        datetime(2026, 6, 15, 15, 0, tzinfo=UTC)
     ).approved
 
 
@@ -530,7 +530,7 @@ def test_fixed_window_fallback_admits_it_is_holiday_blind():
     says what it cannot account for, so nobody reads it as authoritative."""
     engine = _engine()
     decision = engine._check_trading_hours(
-        datetime(2026, 6, 15, 2, 0, tzinfo=timezone.utc)
+        datetime(2026, 6, 15, 2, 0, tzinfo=UTC)
     )
     assert not decision.approved
     assert "fixed-window fallback" in decision.detail
@@ -542,7 +542,7 @@ def test_fixed_window_wrongly_permits_christmas_without_a_calendar():
     calendar matters."""
     engine = _engine()
     assert engine._check_trading_hours(
-        datetime(2026, 12, 25, 15, 0, tzinfo=timezone.utc)
+        datetime(2026, 12, 25, 15, 0, tzinfo=UTC)
     ).approved
 
 
@@ -553,18 +553,18 @@ def test_calendar_rejection_cannot_be_bypassed_by_a_signal_source():
     intent = OrderIntent(
         instrument=AAPL,
         side=OrderSide.BUY,
-        quantity=Decimal("10"),
+        quantity=Decimal(10),
         order_type=OrderType.MARKET,
         source="ai_decision_engine",
     )
-    christmas = datetime(2026, 12, 25, 15, 0, tzinfo=timezone.utc)
+    christmas = datetime(2026, 12, 25, 15, 0, tzinfo=UTC)
     snapshot = MarketSnapshot(
         instrument=AAPL, timestamp=christmas, bid=99.95, ask=100.05, last=100.0
     )
     assessment = engine.evaluate(
         intent,
         snapshot=snapshot,
-        prices={AAPL.symbol: Decimal("100")},
+        prices={AAPL.symbol: Decimal(100)},
         now=christmas,
     )
     assert not assessment.approved
@@ -574,9 +574,9 @@ def test_enforcement_disabled_still_short_circuits_everything():
     portfolio = PortfolioManager()
     portfolio.update_account(
         AccountState(
-            equity=Decimal("100000"),
-            cash=Decimal("100000"),
-            buying_power=Decimal("100000"),
+            equity=Decimal(100000),
+            cash=Decimal(100000),
+            buying_power=Decimal(100000),
         )
     )
     engine = RiskEngine(
@@ -588,5 +588,5 @@ def test_enforcement_disabled_still_short_circuits_everything():
         exchange_calendar=ExchangeCalendar("SMART"),
     )
     assert engine._check_trading_hours(
-        datetime(2026, 12, 25, 15, 0, tzinfo=timezone.utc)
+        datetime(2026, 12, 25, 15, 0, tzinfo=UTC)
     ).approved

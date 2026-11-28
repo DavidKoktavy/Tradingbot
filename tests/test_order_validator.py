@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 
 import pytest
@@ -16,7 +16,7 @@ def snap(mid="100.00"):
     price = float(mid)
     return MarketSnapshot(
         instrument=AAPL,
-        timestamp=datetime.now(timezone.utc),
+        timestamp=datetime.now(UTC),
         bid=price - 0.05,
         ask=price + 0.05,
         last=price,
@@ -27,7 +27,7 @@ def _intent(**kw):
     defaults = dict(
         instrument=AAPL,
         side=OrderSide.BUY,
-        quantity=Decimal("100"),
+        quantity=Decimal(100),
         order_type=OrderType.MARKET,
         source="momentum",
     )
@@ -44,7 +44,7 @@ def approved(qty="100", requested="100") -> RiskAssessment:
 
 
 def rejected() -> RiskAssessment:
-    return RiskAssessment(approved=False, requested_quantity=Decimal("100"))
+    return RiskAssessment(approved=False, requested_quantity=Decimal(100))
 
 
 @pytest.fixture
@@ -128,9 +128,9 @@ def test_build_order_refuses_zero_quantity(validator):
 
 def test_build_order_uses_risk_approved_quantity_not_requested(validator):
     """If the sizer trimmed the trade, the trimmed size is what ships."""
-    i = _intent(quantity=Decimal("1000"))
+    i = _intent(quantity=Decimal(1000))
     order = validator.build_order(i, approved(qty="50", requested="1000"))
-    assert order.intent.quantity == Decimal("50")
+    assert order.intent.quantity == Decimal(50)
 
 
 def test_built_order_starts_in_approved_state(validator):

@@ -14,7 +14,7 @@ class FakeEvent:
     def __init__(self) -> None:
         self._callbacks: list[Any] = []
 
-    def __iadd__(self, callback: Any) -> "FakeEvent":
+    def __iadd__(self, callback: Any) -> FakeEvent:
         self._callbacks.append(callback)
         return self
 

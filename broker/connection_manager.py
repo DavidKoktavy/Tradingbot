@@ -135,7 +135,7 @@ class ConnectionManager:
                     await self._ib.connectAsync(
                         self._host, self._port, clientId=self._client_id, timeout=4.0
                     )
-        except Exception as exc:  # noqa: BLE001 - deliberately broad, translated below
+        except Exception as exc:
             self._state = ConnectionState.DISCONNECTED
             log.error("ibkr.connect_failed", error=str(exc), attempts=self._max_reconnect_attempts)
             raise IBConnectionError(

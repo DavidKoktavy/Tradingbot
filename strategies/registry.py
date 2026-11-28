@@ -13,8 +13,6 @@ on disk.
 
 from __future__ import annotations
 
-from collections.abc import Callable
-
 import structlog
 
 from strategies.base import Strategy, StrategyParams

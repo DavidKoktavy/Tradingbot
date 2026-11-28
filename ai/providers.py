@@ -109,7 +109,7 @@ class AnthropicProvider(AIProvider):
             raise AIProviderError(f"Provider timed out after {self._timeout}s") from exc
         except AIProviderError:
             raise
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             raise AIProviderError(f"Provider call failed: {exc}") from exc
 
     async def _call(self, request: AIRequest) -> str:

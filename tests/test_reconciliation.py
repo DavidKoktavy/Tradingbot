@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 
 import pytest
@@ -17,7 +17,7 @@ MSFT = Instrument(symbol="MSFT")
 def setup():
     store = OrderStore()
     portfolio = PortfolioManager()
-    portfolio.update_account(AccountState(equity=Decimal("100000")))
+    portfolio.update_account(AccountState(equity=Decimal(100000)))
     return store, portfolio, Reconciler(store, portfolio)
 
 
@@ -28,7 +28,7 @@ def _seed_position(portfolio, instrument, qty: str, price: str, side=OrderSide.B
     fill = Fill(
         fill_id="f",
         order_id=order.order_id,
-        timestamp=datetime.now(timezone.utc),
+        timestamp=datetime.now(UTC),
         quantity=Decimal(qty),
         price=Decimal(price),
     )
@@ -41,7 +41,7 @@ def test_clean_reconciliation(setup):
     _seed_position(portfolio, AAPL, "100", "50")
     report = reconciler.reconcile(
         broker_positions=[
-            BrokerPosition(instrument=AAPL, quantity=Decimal("100"), average_cost=Decimal("50"))
+            BrokerPosition(instrument=AAPL, quantity=Decimal(100), average_cost=Decimal(50))
         ],
         broker_orders=[],
     )
@@ -53,7 +53,7 @@ def test_unknown_broker_position_is_adopted_and_halts(setup):
     store, portfolio, reconciler = setup
     report = reconciler.reconcile(
         broker_positions=[
-            BrokerPosition(instrument=MSFT, quantity=Decimal("75"), average_cost=Decimal("300"))
+            BrokerPosition(instrument=MSFT, quantity=Decimal(75), average_cost=Decimal(300))
         ],
         broker_orders=[],
     )
@@ -61,7 +61,7 @@ def test_unknown_broker_position_is_adopted_and_halts(setup):
     assert report.requires_halt
     assert report.discrepancies[0].kind == "UNKNOWN_BROKER_POSITION"
     # Adopted so risk calcs include it.
-    assert portfolio.get_position(MSFT).quantity == Decimal("75")
+    assert portfolio.get_position(MSFT).quantity == Decimal(75)
 
 
 def test_position_quantity_mismatch_adopts_broker_value(setup):
@@ -69,13 +69,13 @@ def test_position_quantity_mismatch_adopts_broker_value(setup):
     _seed_position(portfolio, AAPL, "100", "50")
     report = reconciler.reconcile(
         broker_positions=[
-            BrokerPosition(instrument=AAPL, quantity=Decimal("140"), average_cost=Decimal("51"))
+            BrokerPosition(instrument=AAPL, quantity=Decimal(140), average_cost=Decimal(51))
         ],
         broker_orders=[],
     )
     assert report.requires_halt
-    assert portfolio.get_position(AAPL).quantity == Decimal("140")
-    assert portfolio.get_position(AAPL).average_cost == Decimal("51")
+    assert portfolio.get_position(AAPL).quantity == Decimal(140)
+    assert portfolio.get_position(AAPL).average_cost == Decimal(51)
 
 
 def test_local_position_broker_has_none_is_flattened(setup):
@@ -94,8 +94,8 @@ def test_unknown_broker_order_flags_halt(setup):
             BrokerOrder(
                 broker_order_id="IB-999",
                 instrument=AAPL,
-                quantity=Decimal("50"),
-                filled_quantity=Decimal("0"),
+                quantity=Decimal(50),
+                filled_quantity=Decimal(0),
                 state=OrderState.ACKNOWLEDGED,
             )
         ],
@@ -109,7 +109,7 @@ def test_locally_active_order_missing_at_broker_flags_halt(setup):
     store, portfolio, reconciler = setup
     order = Order(
         intent=OrderIntent(
-            instrument=AAPL, side=OrderSide.BUY, quantity=Decimal("10"), source="test"
+            instrument=AAPL, side=OrderSide.BUY, quantity=Decimal(10), source="test"
         )
     )
     order.transition_to(OrderState.VALIDATING)
@@ -128,7 +128,7 @@ def test_order_state_mismatch_adopts_legal_broker_state(setup):
     store, portfolio, reconciler = setup
     order = Order(
         intent=OrderIntent(
-            instrument=AAPL, side=OrderSide.BUY, quantity=Decimal("10"), source="test"
+            instrument=AAPL, side=OrderSide.BUY, quantity=Decimal(10), source="test"
         )
     )
     order.transition_to(OrderState.VALIDATING)
@@ -143,8 +143,8 @@ def test_order_state_mismatch_adopts_legal_broker_state(setup):
             BrokerOrder(
                 broker_order_id="IB-222",
                 instrument=AAPL,
-                quantity=Decimal("10"),
-                filled_quantity=Decimal("0"),
+                quantity=Decimal(10),
+                filled_quantity=Decimal(0),
                 state=OrderState.ACKNOWLEDGED,
             )
         ],
@@ -161,7 +161,7 @@ def test_reconciler_never_places_compensating_trades(setup):
     _seed_position(portfolio, AAPL, "100", "50")
     reconciler.reconcile(
         broker_positions=[
-            BrokerPosition(instrument=AAPL, quantity=Decimal("40"), average_cost=Decimal("50"))
+            BrokerPosition(instrument=AAPL, quantity=Decimal(40), average_cost=Decimal(50))
         ],
         broker_orders=[],
     )

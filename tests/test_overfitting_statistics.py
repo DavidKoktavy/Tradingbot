@@ -2,12 +2,11 @@
 integration that feeds them real trial data."""
 
 import json
-from decimal import Decimal
+from datetime import UTC
 
 import pytest
 
 from backtesting.statistics import (
-    DeflationReport,
     TrialResult,
     evaluate_search_overfitting,
     expected_max_sharpe_under_luck,
@@ -19,7 +18,6 @@ from backtesting.statistics import (
 from backtesting.walk_forward import grid_search, grid_search_with_trials
 from data.models import Bar, Instrument
 from strategies.ma_crossover import MACrossoverParams, MACrossoverStrategy
-
 
 # ---- moment estimators ----------------------------------------------------
 
@@ -275,9 +273,9 @@ def test_summary_is_human_readable():
 
 
 def _bars(closes: list[float]) -> list[Bar]:
-    from datetime import datetime, timedelta, timezone
+    from datetime import datetime, timedelta
 
-    base = datetime(2023, 1, 3, tzinfo=timezone.utc)
+    base = datetime(2023, 1, 3, tzinfo=UTC)
     return [
         Bar(timestamp=base + timedelta(days=i), open=c, high=c * 1.01, low=c * 0.99,
             close=c, volume=200000)
@@ -348,7 +346,12 @@ def test_grid_search_with_trials_feeds_evaluate_search_overfitting():
 def _good_promotion_setup():
     from backtesting.metrics import MetricsResult
     from backtesting.walk_forward import DegradationReport
-    from strategies.promotion import GateCriteria, PromotionPipeline, PromotionStage, ResearchProposal
+    from strategies.promotion import (
+        GateCriteria,
+        PromotionPipeline,
+        PromotionStage,
+        ResearchProposal,
+    )
 
     pipeline = PromotionPipeline(GateCriteria())
     candidate = pipeline.submit(
@@ -426,7 +429,6 @@ def test_promotion_succeeds_when_deflation_passes():
 
 
 def test_audit_trail_shows_deflated_sharpe_when_attached():
-    from strategies.promotion import PromotionStage
 
     pipeline, candidate = _good_promotion_setup()
     trials = [_trial(0.05 * i, n_trades=40, n_periods=252) for i in range(5)]
@@ -447,12 +449,12 @@ def test_overfitting_check_command_runs(tmp_path, capsys):
     csv_file = tmp_path / "bars.csv"
     rows = ["timestamp,open,high,low,close,volume"]
     price = 100.0
-    from datetime import datetime, timedelta, timezone
+    from datetime import datetime, timedelta
 
     for i in range(200):
         cycle = (i // 30) % 2
         price = max(5.0, price + (0.9 if cycle == 0 else -0.7))
-        ts = (datetime(2024, 1, 2, tzinfo=timezone.utc) + timedelta(days=i)).isoformat()
+        ts = (datetime(2024, 1, 2, tzinfo=UTC) + timedelta(days=i)).isoformat()
         rows.append(f"{ts},{price},{price*1.01},{price*0.99},{price},100000")
     csv_file.write_text("\n".join(rows))
 

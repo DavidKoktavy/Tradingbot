@@ -16,7 +16,7 @@ Design decisions:
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 
 from pydantic import BaseModel, Field
@@ -30,11 +30,11 @@ class Position(BaseModel):
     quantity < 0 is short, 0 is flat."""
 
     instrument: Instrument
-    quantity: Decimal = Decimal("0")
-    average_cost: Decimal = Decimal("0")
-    realized_pnl: Decimal = Decimal("0")
-    total_commission: Decimal = Decimal("0")
-    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    quantity: Decimal = Decimal(0)
+    average_cost: Decimal = Decimal(0)
+    realized_pnl: Decimal = Decimal(0)
+    total_commission: Decimal = Decimal(0)
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
     @property
     def is_flat(self) -> bool:
@@ -57,7 +57,7 @@ class Position(BaseModel):
 
     def unrealized_pnl(self, price: Decimal) -> Decimal:
         if self.is_flat:
-            return Decimal("0")
+            return Decimal(0)
         return (price - self.average_cost) * self.quantity
 
     def apply_fill(self, fill: Fill, side: OrderSide) -> None:
@@ -79,13 +79,13 @@ class Position(BaseModel):
         else:
             # Reducing, closing, or flipping.
             closing_qty = min(abs(signed_qty), abs(self.quantity))
-            direction = Decimal("1") if self.quantity > 0 else Decimal("-1")
+            direction = Decimal(1) if self.quantity > 0 else Decimal(-1)
             self.realized_pnl += (fill.price - self.average_cost) * closing_qty * direction
 
             new_quantity = self.quantity + signed_qty
             if new_quantity == 0:
-                self.quantity = Decimal("0")
-                self.average_cost = Decimal("0")
+                self.quantity = Decimal(0)
+                self.average_cost = Decimal(0)
             elif (new_quantity > 0) == (self.quantity > 0):
                 # Partial reduction — cost basis unchanged.
                 self.quantity = new_quantity
@@ -94,4 +94,4 @@ class Position(BaseModel):
                 self.quantity = new_quantity
                 self.average_cost = fill.price
 
-        self.updated_at = datetime.now(timezone.utc)
+        self.updated_at = datetime.now(UTC)

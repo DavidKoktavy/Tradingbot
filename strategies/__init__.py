@@ -24,19 +24,19 @@ from strategies.base import (
 from strategies.ma_crossover import MACrossoverStrategy
 from strategies.mean_reversion import MeanReversionStrategy
 from strategies.momentum import MomentumStrategy
-from strategies.registry import registry, register_strategy
+from strategies.registry import register_strategy, registry
 from strategies.trend_following import TrendFollowingStrategy
 
 __all__ = [
     "MACrossoverStrategy",
     "MeanReversionStrategy",
     "MomentumStrategy",
-    "TrendFollowingStrategy",
     "Signal",
     "SignalDirection",
     "Strategy",
     "StrategyContext",
     "StrategyParams",
+    "TrendFollowingStrategy",
     "register_strategy",
     "registry",
 ]

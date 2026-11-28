@@ -1,6 +1,6 @@
 """Tests for the persistence write path and the live market-data feed."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -19,7 +19,7 @@ from execution.reconciliation import Reconciler
 from monitoring.audit import DecisionRecorder
 from monitoring.journal import TradeJournal
 from portfolio.portfolio_manager import AccountState, PortfolioManager
-from risk.kill_switch import KillSwitch, KillSwitchTrigger, TradingHalt
+from risk.kill_switch import KillSwitch, TradingHalt
 from risk.risk_engine import RiskEngine, RiskEngineLimits
 from strategies.engine import StrategyEngine
 from strategies.ma_crossover import MACrossoverParams, MACrossoverStrategy
@@ -30,7 +30,7 @@ AAPL = Instrument(symbol="AAPL")
 def snap(mid: float = 100.0, age: float = 0.0, ts: datetime | None = None) -> MarketSnapshot:
     return MarketSnapshot(
         instrument=AAPL,
-        timestamp=ts or (datetime.now(timezone.utc) - timedelta(seconds=age)),
+        timestamp=ts or (datetime.now(UTC) - timedelta(seconds=age)),
         bid=mid - 0.05,
         ask=mid + 0.05,
         last=mid,
@@ -39,7 +39,7 @@ def snap(mid: float = 100.0, age: float = 0.0, ts: datetime | None = None) -> Ma
 
 
 def make_bars(closes: list[float]) -> list[Bar]:
-    base = datetime(2024, 1, 2, tzinfo=timezone.utc)
+    base = datetime(2024, 1, 2, tzinfo=UTC)
     return [
         Bar(timestamp=base + timedelta(days=i), open=c, high=c * 1.01,
             low=c * 0.99, close=c, volume=200000)
@@ -55,7 +55,7 @@ def journal(tmp_path):
     repo = Repository(f"sqlite:///{tmp_path}/j.db", mode="PAPER")
     repo.create_schema()
     portfolio = PortfolioManager()
-    portfolio.update_account(AccountState(equity=Decimal("100000")))
+    portfolio.update_account(AccountState(equity=Decimal(100000)))
     recorder = DecisionRecorder(path=tmp_path / "d.jsonl", emit_to_log=False)
     return TradeJournal(recorder, repository=repo, portfolio=portfolio), repo
 
@@ -125,17 +125,17 @@ def test_record_captures_full_chain(journal):
         rationale="ROC 4%",
     )
     ai_decision = AIDecision(
-        action="BUY", symbol="AAPL", confidence=0.8, entry=Decimal("100"),
-        stop_loss=Decimal("96"), take_profit=Decimal("108"), reasoning="Trend up",
+        action="BUY", symbol="AAPL", confidence=0.8, entry=Decimal(100),
+        stop_loss=Decimal(96), take_profit=Decimal(108), reasoning="Trend up",
     )
     intent = OrderIntent(
-        instrument=AAPL, side=OrderSide.BUY, quantity=Decimal("1000"),
-        stop_loss=Decimal("96"), source="ai", strategy="momentum",
+        instrument=AAPL, side=OrderSide.BUY, quantity=Decimal(1000),
+        stop_loss=Decimal(96), source="ai", strategy="momentum",
     )
     assessment = RiskAssessment(
         approved=True,
-        approved_quantity=Decimal("100"),
-        requested_quantity=Decimal("1000"),
+        approved_quantity=Decimal(100),
+        requested_quantity=Decimal(1000),
         decisions=[RiskDecision.approve("kill_switch"), RiskDecision.approve("spread")],
     )
 
@@ -157,7 +157,7 @@ def test_record_captures_full_chain(journal):
 
 def test_account_snapshot_persisted(journal):
     j, repo = journal
-    j.snapshot_account({"AAPL:SMART:USD": Decimal("100")})
+    j.snapshot_account({"AAPL:SMART:USD": Decimal(100)})
     assert len(repo.equity_curve()) == 1
 
 
@@ -173,8 +173,8 @@ def loop_with_journal(tmp_path):
     store = OrderStore()
     portfolio = PortfolioManager()
     portfolio.update_account(
-        AccountState(equity=Decimal("100000"), cash=Decimal("100000"),
-                     buying_power=Decimal("200000"))
+        AccountState(equity=Decimal(100000), cash=Decimal(100000),
+                     buying_power=Decimal(200000))
     )
     ks, halt = KillSwitch(), TradingHalt()
     risk = RiskEngine(limits=RiskEngineLimits(), portfolio=portfolio,
@@ -282,7 +282,7 @@ async def test_loop_persists_risk_events(loop_with_journal):
     loop, repo, ks, portfolio = loop_with_journal
     await loop.reconcile()
     portfolio.update_account(
-        AccountState(equity=Decimal("97000"), buying_power=Decimal("100000"))
+        AccountState(equity=Decimal(97000), buying_power=Decimal(100000))
     )
     await loop.run_cycle()
     events = repo.risk_events()
@@ -297,7 +297,7 @@ async def test_database_outage_does_not_stop_loop(tmp_path):
     store = OrderStore()
     portfolio = PortfolioManager()
     portfolio.update_account(
-        AccountState(equity=Decimal("100000"), buying_power=Decimal("200000"))
+        AccountState(equity=Decimal(100000), buying_power=Decimal(200000))
     )
     ks, halt = KillSwitch(), TradingHalt()
     risk = RiskEngine(limits=RiskEngineLimits(), portfolio=portfolio,
@@ -387,7 +387,7 @@ async def test_partial_bar_is_not_appended():
     await feed.start()
     before = len(feed.history(AAPL))
 
-    base = datetime(2024, 6, 1, 12, 0, 0, tzinfo=timezone.utc)
+    base = datetime(2024, 6, 1, 12, 0, 0, tzinfo=UTC)
     for i in range(5):
         feed.ingest(snap(100.0 + i, ts=base + timedelta(seconds=i * 10)))
     assert len(feed.history(AAPL)) == before  # still building
@@ -399,7 +399,7 @@ async def test_completed_bar_is_appended_with_correct_ohlc():
     await feed.start()
     before = len(feed.history(AAPL))
 
-    base = datetime(2024, 6, 1, 12, 0, 0, tzinfo=timezone.utc)
+    base = datetime(2024, 6, 1, 12, 0, 0, tzinfo=UTC)
     for price, offset in ((100.0, 0), (103.0, 15), (98.0, 30), (101.0, 45)):
         feed.ingest(snap(price, ts=base + timedelta(seconds=offset)))
     completed = feed.ingest(snap(105.0, ts=base + timedelta(seconds=61)))
@@ -416,7 +416,7 @@ async def test_feed_bounds_bar_history():
     provider = FakeProvider()
     feed = LiveMarketDataFeed(provider, [AAPL], bar_size="1 min", max_bars=5)
     await feed.start()
-    base = datetime(2024, 6, 1, 12, 0, 0, tzinfo=timezone.utc)
+    base = datetime(2024, 6, 1, 12, 0, 0, tzinfo=UTC)
     for i in range(20):
         feed.ingest(snap(100.0 + i, ts=base + timedelta(minutes=i)))
     assert len(feed.history(AAPL)) <= 5
@@ -426,7 +426,7 @@ async def test_feed_ignores_snapshot_without_price():
     provider = FakeProvider()
     feed = LiveMarketDataFeed(provider, [AAPL])
     await feed.start()
-    empty = MarketSnapshot(instrument=AAPL, timestamp=datetime.now(timezone.utc))
+    empty = MarketSnapshot(instrument=AAPL, timestamp=datetime.now(UTC))
     assert feed.ingest(empty) is None
 
 
@@ -455,7 +455,6 @@ async def test_feed_unsubscribes_on_stop():
 
 
 def test_smoke_test_refuses_orders_on_non_paper_ports():
-    import inspect
     from pathlib import Path
 
     source = Path("scripts/smoke_test_ibkr.py").read_text()

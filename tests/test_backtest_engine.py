@@ -1,10 +1,11 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
 
 from backtesting.costs import ZERO_COST_MODEL, CostModel
 from backtesting.engine import BacktestEngine
+from backtesting.metrics import MetricsResult
 from backtesting.walk_forward import (
     DegradationReport,
     evaluate_out_of_sample,
@@ -16,13 +17,12 @@ from data.models import Bar, Instrument
 from risk.risk_engine import RiskEngineLimits
 from strategies.ma_crossover import MACrossoverParams, MACrossoverStrategy
 from strategies.momentum import MomentumParams, MomentumStrategy
-from backtesting.metrics import MetricsResult
 
 AAPL = Instrument(symbol="AAPL")
 
 
 def make_bars(closes: list[float], volume: float = 100000.0) -> list[Bar]:
-    base = datetime(2026, 1, 5, tzinfo=timezone.utc)
+    base = datetime(2026, 1, 5, tzinfo=UTC)
     return [
         Bar(
             timestamp=base + timedelta(days=i),
@@ -56,7 +56,7 @@ def engine():
             MACrossoverParams(fast_period=5, slow_period=20, atr_period=10)
         ),
         instrument=AAPL,
-        initial_equity=Decimal("100000"),
+        initial_equity=Decimal(100000),
         bar_size="1 day",
     )
 
@@ -391,7 +391,7 @@ def test_walk_forward_consistency_metric():
 
 def historical_bars(n: int = 300) -> list[Bar]:
     """Bars dated firmly in the PAST, as real historical data would be."""
-    base = datetime(2021, 1, 4, tzinfo=timezone.utc)
+    base = datetime(2021, 1, 4, tzinfo=UTC)
     out, price = [], 100.0
     for i in range(n):
         cycle = (i // 40) % 2

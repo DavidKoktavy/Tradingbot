@@ -1,7 +1,7 @@
 """Tests for signal arbitration, sector/correlation limits, and the
 strategy promotion pipeline."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 
 import pytest
@@ -15,17 +15,16 @@ from portfolio.portfolio_manager import AccountState, PortfolioManager
 from portfolio.positions import Position
 from risk.decisions import RejectionReason
 from risk.exposure_manager import (
+    UNKNOWN_SECTOR,
     CorrelationMatrix,
     ExposureManager,
     InstrumentMetadata,
     MetadataRegistry,
-    UNKNOWN_SECTOR,
 )
 from risk.kill_switch import KillSwitch, TradingHalt
 from risk.risk_engine import RiskEngine, RiskEngineLimits
 from strategies.base import Signal, SignalDirection
 from strategies.promotion import (
-    GateCriteria,
     HumanApproval,
     PaperResults,
     PromotionPipeline,
@@ -45,7 +44,7 @@ def intent(side=OrderSide.BUY, qty="100", instrument=AAPL, source="momentum"):
         side=side,
         quantity=Decimal(qty),
         order_type=OrderType.MARKET,
-        stop_loss=Decimal("95") if side is OrderSide.BUY else Decimal("105"),
+        stop_loss=Decimal(95) if side is OrderSide.BUY else Decimal(105),
         source=source,
         strategy=source,
     )
@@ -96,7 +95,7 @@ def test_agreeing_strategies_produce_one_order():
     ]
     result = SignalArbitrator().arbitrate(proposals)
     assert len(result.accepted) == 1
-    assert result.accepted[0].quantity == Decimal("100")  # smallest
+    assert result.accepted[0].quantity == Decimal(100)  # smallest
 
 
 def test_exit_beats_entry():
@@ -112,7 +111,7 @@ def test_exit_beats_entry():
     result = SignalArbitrator().arbitrate(proposals)
     assert len(result.accepted) == 1
     assert result.accepted[0].source == "mean_reversion"
-    assert result.accepted[0].quantity == Decimal("50")
+    assert result.accepted[0].quantity == Decimal(50)
     assert any(
         d.outcome is ArbitrationOutcome.DROPPED_SUPERSEDED_BY_EXIT
         for d in result.decisions
@@ -121,22 +120,22 @@ def test_exit_beats_entry():
 
 def test_reversal_is_trimmed_to_flatten_by_default():
     """Reversing in one order doubles the effective trade size."""
-    position = Position(instrument=AAPL, quantity=Decimal("100"), average_cost=Decimal("100"))
+    position = Position(instrument=AAPL, quantity=Decimal(100), average_cost=Decimal(100))
     result = SignalArbitrator().arbitrate(
         [(signal(SignalDirection.SHORT), intent(OrderSide.SELL, "250"))],
         positions={str(AAPL): position},
     )
-    assert result.accepted[0].quantity == Decimal("100")
+    assert result.accepted[0].quantity == Decimal(100)
     assert result.decisions[0].outcome is ArbitrationOutcome.REDUCED_TO_EXISTING
 
 
 def test_reversal_allowed_when_configured():
-    position = Position(instrument=AAPL, quantity=Decimal("100"), average_cost=Decimal("100"))
+    position = Position(instrument=AAPL, quantity=Decimal(100), average_cost=Decimal(100))
     result = SignalArbitrator(allow_position_reversal=True).arbitrate(
         [(signal(SignalDirection.SHORT), intent(OrderSide.SELL, "250"))],
         positions={str(AAPL): position},
     )
-    assert result.accepted[0].quantity == Decimal("250")
+    assert result.accepted[0].quantity == Decimal(250)
 
 
 def test_different_instruments_do_not_conflict():
@@ -155,7 +154,7 @@ def test_arbitration_never_creates_or_enlarges():
     ]
     result = SignalArbitrator().arbitrate(proposals)
     assert len(result.accepted) <= len(proposals)
-    assert all(i.quantity <= Decimal("200") for i in result.accepted)
+    assert all(i.quantity <= Decimal(200) for i in result.accepted)
 
 
 # ---- metadata and correlation -------------------------------------------------
@@ -227,11 +226,11 @@ def exposure():
 def test_within_sector_limit_approved(exposure):
     assessment = exposure.evaluate(
         instrument=AAPL,
-        additional_quantity=Decimal("100"),
-        price=Decimal("100"),
+        additional_quantity=Decimal(100),
+        price=Decimal(100),
         positions={},
         prices={},
-        equity=Decimal("100000"),
+        equity=Decimal(100000),
     )
     assert assessment.approved
 
@@ -240,16 +239,16 @@ def test_sector_concentration_rejected(exposure):
     """Ten positions in one sector are one position with ten tickets."""
     existing = {
         "MSFT:SMART:USD": Position(
-            instrument=MSFT, quantity=Decimal("100"), average_cost=Decimal("250")
+            instrument=MSFT, quantity=Decimal(100), average_cost=Decimal(250)
         )
     }
     assessment = exposure.evaluate(
         instrument=AAPL,
-        additional_quantity=Decimal("100"),
-        price=Decimal("100"),
+        additional_quantity=Decimal(100),
+        price=Decimal(100),
         positions=existing,
-        prices={"MSFT:SMART:USD": Decimal("250")},
-        equity=Decimal("100000"),
+        prices={"MSFT:SMART:USD": Decimal(250)},
+        equity=Decimal(100000),
     )
     assert not assessment.approved
     assert assessment.breaches[0].kind == "MAX_SECTOR_EXPOSURE"
@@ -258,16 +257,16 @@ def test_sector_concentration_rejected(exposure):
 def test_different_sector_not_penalised(exposure):
     existing = {
         "MSFT:SMART:USD": Position(
-            instrument=MSFT, quantity=Decimal("100"), average_cost=Decimal("250")
+            instrument=MSFT, quantity=Decimal(100), average_cost=Decimal(250)
         )
     }
     assessment = exposure.evaluate(
         instrument=XOM,
-        additional_quantity=Decimal("100"),
-        price=Decimal("100"),
+        additional_quantity=Decimal(100),
+        price=Decimal(100),
         positions=existing,
-        prices={"MSFT:SMART:USD": Decimal("250")},
-        equity=Decimal("100000"),
+        prices={"MSFT:SMART:USD": Decimal(250)},
+        equity=Decimal(100000),
     )
     assert assessment.approved
 
@@ -277,11 +276,11 @@ def test_unknown_sector_gets_tighter_limit(exposure):
     unknown = Instrument(symbol="MYSTERY")
     assessment = exposure.evaluate(
         instrument=unknown,
-        additional_quantity=Decimal("200"),
-        price=Decimal("100"),
+        additional_quantity=Decimal(200),
+        price=Decimal(100),
         positions={},
         prices={},
-        equity=Decimal("100000"),
+        equity=Decimal(100000),
     )
     assert not assessment.approved
     assert "unclassified" in assessment.breaches[0].detail
@@ -306,16 +305,16 @@ def test_correlated_cluster_rejected():
     )
     existing = {
         "MSFT:SMART:USD": Position(
-            instrument=MSFT, quantity=Decimal("100"), average_cost=Decimal("150")
+            instrument=MSFT, quantity=Decimal(100), average_cost=Decimal(150)
         )
     }
     assessment = manager.evaluate(
         instrument=AAPL,
-        additional_quantity=Decimal("100"),
-        price=Decimal("100"),
+        additional_quantity=Decimal(100),
+        price=Decimal(100),
         positions=existing,
-        prices={"MSFT:SMART:USD": Decimal("150")},
-        equity=Decimal("100000"),
+        prices={"MSFT:SMART:USD": Decimal(150)},
+        equity=Decimal(100000),
     )
     assert not assessment.approved
     assert assessment.breaches[0].kind == "MAX_CORRELATED_EXPOSURE"
@@ -324,11 +323,11 @@ def test_correlated_cluster_rejected():
 def test_zero_equity_rejected(exposure):
     assessment = exposure.evaluate(
         instrument=AAPL,
-        additional_quantity=Decimal("100"),
-        price=Decimal("100"),
+        additional_quantity=Decimal(100),
+        price=Decimal(100),
         positions={},
         prices={},
-        equity=Decimal("0"),
+        equity=Decimal(0),
     )
     assert not assessment.approved
 
@@ -339,13 +338,13 @@ def test_zero_equity_rejected(exposure):
 def test_risk_engine_enforces_sector_limit():
     portfolio = PortfolioManager()
     portfolio.update_account(
-        AccountState(equity=Decimal("100000"), buying_power=Decimal("200000"))
+        AccountState(equity=Decimal(100000), buying_power=Decimal(200000))
     )
     from execution.execution_models import Fill, Order
 
     order = Order(
         intent=OrderIntent(
-            instrument=MSFT, side=OrderSide.BUY, quantity=Decimal("100"), source="t"
+            instrument=MSFT, side=OrderSide.BUY, quantity=Decimal(100), source="t"
         )
     )
     portfolio.apply_fill(
@@ -353,9 +352,9 @@ def test_risk_engine_enforces_sector_limit():
         Fill(
             fill_id="f",
             order_id=order.order_id,
-            timestamp=datetime.now(timezone.utc),
-            quantity=Decimal("100"),
-            price=Decimal("250"),
+            timestamp=datetime.now(UTC),
+            quantity=Decimal(100),
+            price=Decimal(250),
         ),
     )
 
@@ -376,12 +375,12 @@ def test_risk_engine_enforces_sector_limit():
         exposure_manager=manager,
     )
     snapshot = MarketSnapshot(
-        instrument=AAPL, timestamp=datetime.now(timezone.utc), bid=99.95, ask=100.05, last=100.0
+        instrument=AAPL, timestamp=datetime.now(UTC), bid=99.95, ask=100.05, last=100.0
     )
     assessment = engine.evaluate(
         intent(qty="100"),
         snapshot=snapshot,
-        prices={"MSFT:SMART:USD": Decimal("250")},
+        prices={"MSFT:SMART:USD": Decimal(250)},
     )
     assert not assessment.approved
     assert assessment.reason is RejectionReason.MAX_SECTOR_EXPOSURE_EXCEEDED
@@ -391,7 +390,7 @@ def test_risk_engine_without_exposure_manager_still_works():
     """The constraint is optional and additive."""
     portfolio = PortfolioManager()
     portfolio.update_account(
-        AccountState(equity=Decimal("100000"), buying_power=Decimal("200000"))
+        AccountState(equity=Decimal(100000), buying_power=Decimal(200000))
     )
     engine = RiskEngine(
         limits=RiskEngineLimits(),
@@ -400,7 +399,7 @@ def test_risk_engine_without_exposure_manager_still_works():
         trading_halt=TradingHalt(),
     )
     snapshot = MarketSnapshot(
-        instrument=AAPL, timestamp=datetime.now(timezone.utc), bid=99.95, ask=100.05, last=100.0
+        instrument=AAPL, timestamp=datetime.now(UTC), bid=99.95, ask=100.05, last=100.0
     )
     assert engine.evaluate(intent(), snapshot=snapshot, prices={}).approved
 
@@ -664,19 +663,19 @@ async def test_loop_arbitrates_conflicting_strategies():
 
     gateway = SimulatedBrokerGateway()
     snapshot = MarketSnapshot(
-        instrument=AAPL, timestamp=datetime.now(timezone.utc),
+        instrument=AAPL, timestamp=datetime.now(UTC),
         bid=99.95, ask=100.05, last=100.0,
     )
     gateway.set_snapshot(snapshot)
     store = OrderStore()
     portfolio = PortfolioManager()
     portfolio.update_account(
-        AccountState(equity=Decimal("100000"), buying_power=Decimal("200000"))
+        AccountState(equity=Decimal(100000), buying_power=Decimal(200000))
     )
     ks, halt = KillSwitch(), TradingHalt()
     feed = MarketDataFeed()
     feed.snapshots[str(AAPL)] = snapshot
-    base = datetime(2024, 1, 2, tzinfo=timezone.utc)
+    base = datetime(2024, 1, 2, tzinfo=UTC)
     feed.bars[str(AAPL)] = [
         Bar(timestamp=base + timedelta(days=i), open=100, high=101, low=99,
             close=100, volume=100000)

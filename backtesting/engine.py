@@ -32,26 +32,11 @@ Design decisions:
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime
 from decimal import Decimal
 
 import structlog
 
-from data.models import Bar, Instrument, MarketSnapshot
-from execution.execution_models import (
-    Fill,
-    Order,
-    OrderIntent,
-    OrderSide,
-    OrderState,
-)
-from execution.order_store import OrderStore
-from execution.order_validator import OrderValidator
-from portfolio.portfolio_manager import AccountState, PortfolioManager
-from risk.decisions import RiskAssessment
-from risk.kill_switch import KillSwitch, TradingHalt
-from risk.risk_engine import RiskEngine, RiskEngineLimits
-from strategies.base import Strategy, StrategyContext
 from backtesting.costs import CostModel
 from backtesting.metrics import (
     PERIODS_PER_YEAR,
@@ -59,6 +44,19 @@ from backtesting.metrics import (
     TradeRecord,
     compute_metrics,
 )
+from data.models import Bar, Instrument, MarketSnapshot
+from execution.execution_models import (
+    Fill,
+    Order,
+    OrderSide,
+    OrderState,
+)
+from execution.order_store import OrderStore
+from execution.order_validator import OrderValidator
+from portfolio.portfolio_manager import AccountState, PortfolioManager
+from risk.kill_switch import KillSwitch, TradingHalt
+from risk.risk_engine import RiskEngine, RiskEngineLimits
+from strategies.base import Strategy, StrategyContext
 
 log = structlog.get_logger(__name__)
 
@@ -110,7 +108,7 @@ class BacktestEngine:
         *,
         strategy: Strategy,
         instrument: Instrument,
-        initial_equity: Decimal = Decimal("100000"),
+        initial_equity: Decimal = Decimal(100000),
         cost_model: CostModel | None = None,
         risk_limits: RiskEngineLimits | None = None,
         bar_size: str = "1 day",
@@ -154,7 +152,7 @@ class BacktestEngine:
         timestamps: list[datetime] = []
         rejections: dict[str, int] = {}
         bars_in_market = 0
-        traded_notional = Decimal("0")
+        traded_notional = Decimal(0)
         counters = {"submitted": 0, "filled": 0, "partial": 0}
 
         for i, bar in enumerate(bars):
@@ -324,9 +322,9 @@ class BacktestEngine:
 
         cap = self._costs.max_fillable(volume)
         filled = min(requested, cap) if cap is not None else requested
-        filled = filled.quantize(Decimal("1"))
+        filled = filled.quantize(Decimal(1))
         if filled <= 0:
-            return Decimal("0"), Decimal("0"), Decimal("0")
+            return Decimal(0), Decimal(0), Decimal(0)
 
         price = self._costs.fill_price(
             reference_price=reference,
@@ -377,7 +375,7 @@ class BacktestEngine:
 
         # Opposite direction: close (fully or partially).
         closed_qty = min(open_trade.quantity, fill.quantity)
-        direction = Decimal("1") if open_trade.side is OrderSide.BUY else Decimal("-1")
+        direction = Decimal(1) if open_trade.side is OrderSide.BUY else Decimal(-1)
         gross = (fill.price - open_trade.entry_price) * closed_qty * direction
         commission = open_trade.commission + fill.commission
         record = TradeRecord(
@@ -398,7 +396,7 @@ class BacktestEngine:
         remaining = open_trade.quantity - closed_qty
         if remaining > 0:
             open_trade.quantity = remaining
-            open_trade.commission = Decimal("0")
+            open_trade.commission = Decimal(0)
             return open_trade, record
         if position_after != 0:
             # Flipped through zero: a new trade opens in the other direction.
@@ -409,7 +407,7 @@ class BacktestEngine:
                     entry_price=fill.price,
                     entry_time=bar.timestamp,
                     entry_index=index,
-                    commission=Decimal("0"),
+                    commission=Decimal(0),
                     strategy=order.intent.strategy or order.intent.source,
                 ),
                 record,

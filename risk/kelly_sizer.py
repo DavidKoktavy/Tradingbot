@@ -110,7 +110,7 @@ class KellySizingResult(BaseModel):
     win_rate_lower_bound: float | None = None
     full_kelly_fraction: float | None = None
     applied_fraction: float | None = None
-    risk_amount: Decimal = Decimal("0")  # kept for interface parity with SizingResult
+    risk_amount: Decimal = Decimal(0)  # kept for interface parity with SizingResult
 
     @property
     def is_tradeable(self) -> bool:
@@ -160,7 +160,7 @@ class KellyPositionSizer:
     ) -> KellySizingResult:
         if strategy is None or strategy not in self._stats:
             return KellySizingResult(
-                quantity=Decimal("0"),
+                quantity=Decimal(0),
                 method="none",
                 detail=f"No trade history on file for strategy {strategy!r}; refusing to size",
             )
@@ -168,7 +168,7 @@ class KellyPositionSizer:
 
         if stats.n_trades < self._min_trades:
             return KellySizingResult(
-                quantity=Decimal("0"),
+                quantity=Decimal(0),
                 method="none",
                 detail=(
                     f"Only {stats.n_trades} trades for {strategy!r}; need "
@@ -178,7 +178,7 @@ class KellyPositionSizer:
 
         if equity <= 0 or entry_price <= 0:
             return KellySizingResult(
-                quantity=Decimal("0"), method="none",
+                quantity=Decimal(0), method="none",
                 detail="Non-positive equity or entry price",
             )
 
@@ -187,7 +187,7 @@ class KellyPositionSizer:
 
         if full_kelly <= 0:
             return KellySizingResult(
-                quantity=Decimal("0"),
+                quantity=Decimal(0),
                 method="none",
                 detail=(
                     f"No positive edge at the {self._confidence:.0%} conservative win-rate "
@@ -231,7 +231,7 @@ class KellyPositionSizer:
 
     def _round(self, quantity: Decimal) -> Decimal:
         if quantity <= 0:
-            return Decimal("0")
+            return Decimal(0)
         if self._allow_fractional:
             return quantity.quantize(Decimal("0.0001"), rounding=ROUND_DOWN)
-        return quantity.quantize(Decimal("1"), rounding=ROUND_DOWN)
+        return quantity.quantize(Decimal(1), rounding=ROUND_DOWN)

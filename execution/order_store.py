@@ -18,7 +18,7 @@ Design decisions:
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import structlog
 
@@ -70,7 +70,7 @@ class OrderStore:
     def check_duplicate(self, intent: OrderIntent, *, now: datetime | None = None) -> None:
         """Raise DuplicateOrderError if an equivalent intent was seen
         within the dedupe window."""
-        now = now or datetime.now(timezone.utc)
+        now = now or datetime.now(UTC)
         key = intent.dedupe_key()
         self._prune_recent(now)
         previous = self._recent_intents.get(key)
@@ -85,7 +85,7 @@ class OrderStore:
             )
 
     def record_intent(self, intent: OrderIntent, *, now: datetime | None = None) -> None:
-        self._recent_intents[intent.dedupe_key()] = now or datetime.now(timezone.utc)
+        self._recent_intents[intent.dedupe_key()] = now or datetime.now(UTC)
 
     def _prune_recent(self, now: datetime) -> None:
         cutoff = now - self._dedupe_window

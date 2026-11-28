@@ -1,11 +1,11 @@
 import inspect
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
 
 from data.models import Bar, Instrument, MarketSnapshot
-from execution.execution_models import OrderIntent, OrderSide
+from execution.execution_models import OrderSide
 from portfolio.positions import Position
 from strategies.base import Signal, SignalDirection, Strategy, StrategyContext
 from strategies.engine import StrategyEngine
@@ -19,7 +19,7 @@ AAPL = Instrument(symbol="AAPL")
 
 
 def bars_from(closes: list[float], *, high_pad=1.0, low_pad=1.0) -> list[Bar]:
-    base = datetime(2026, 1, 5, tzinfo=timezone.utc)
+    base = datetime(2026, 1, 5, tzinfo=UTC)
     return [
         Bar(
             timestamp=base + timedelta(minutes=i),
@@ -41,13 +41,13 @@ def context(closes: list[float], *, position=None, mid=None) -> StrategyContext:
         bars=bars,
         snapshot=MarketSnapshot(
             instrument=AAPL,
-            timestamp=datetime.now(timezone.utc),
+            timestamp=datetime.now(UTC),
             bid=price - 0.05,
             ask=price + 0.05,
             last=price,
         ),
         position=position,
-        equity=Decimal("100000"),
+        equity=Decimal(100000),
     )
 
 
@@ -220,7 +220,7 @@ def test_mean_reversion_exits_when_reverted():
     strategy = MeanReversionStrategy(
         MeanReversionParams(lookback=20, entry_z=2.0, exit_z=0.5, atr_period=5)
     )
-    position = Position(instrument=AAPL, quantity=Decimal("100"), average_cost=Decimal("95"))
+    position = Position(instrument=AAPL, quantity=Decimal(100), average_cost=Decimal(95))
     # Noisy series so std > 0, with the final value sitting on the mean.
     closes = [100.0 + (3 if i % 2 else -3) for i in range(29)] + [100.0]
     signal = strategy.generate_signal(context(closes, position=position))
@@ -297,7 +297,7 @@ def test_does_not_stack_same_side_entry():
         MomentumParams(lookback=10, entry_threshold=0.02, rsi_period=5, atr_period=5,
                        rsi_overbought=90)
     )
-    existing = Position(instrument=AAPL, quantity=Decimal("100"), average_cost=Decimal("100"))
+    existing = Position(instrument=AAPL, quantity=Decimal(100), average_cost=Decimal(100))
     ctx = context(rising_with_pullbacks(), position=existing)
     signal = strategy.generate_signal(ctx)
     assert strategy.generate_order_intent(signal, ctx) is None
@@ -307,19 +307,19 @@ def test_flat_signal_closes_existing_position():
     strategy = MeanReversionStrategy(
         MeanReversionParams(lookback=20, entry_z=2.0, exit_z=0.5, atr_period=5)
     )
-    position = Position(instrument=AAPL, quantity=Decimal("100"), average_cost=Decimal("95"))
+    position = Position(instrument=AAPL, quantity=Decimal(100), average_cost=Decimal(95))
     closes = [100.0 + (3 if i % 2 else -3) for i in range(29)] + [100.0]
     ctx = context(closes, position=position)
     signal = strategy.generate_signal(ctx)
     intent = strategy.generate_order_intent(signal, ctx)
     assert intent is not None
     assert intent.side is OrderSide.SELL
-    assert intent.quantity == Decimal("100")
+    assert intent.quantity == Decimal(100)
 
 
 def test_no_intent_without_market_snapshot():
     strategy = MomentumStrategy()
-    ctx = StrategyContext(instrument=AAPL, bars=bars_from([100.0] * 40), equity=Decimal("100000"))
+    ctx = StrategyContext(instrument=AAPL, bars=bars_from([100.0] * 40), equity=Decimal(100000))
     signal = Signal(instrument=AAPL, direction=SignalDirection.LONG, strategy="momentum")
     assert strategy.generate_order_intent(signal, ctx) is None
 

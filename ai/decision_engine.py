@@ -48,8 +48,9 @@ from decimal import Decimal
 import structlog
 from pydantic import ValidationError
 
+from ai.macro_context import MacroFactor
+from ai.macro_context import format_for_prompt as format_macro_for_prompt
 from ai.providers import AIProvider, AIProviderError, AIRequest
-from ai.macro_context import MacroFactor, format_for_prompt as format_macro_for_prompt
 from ai.regime_detector import RegimeAssessment
 from ai.schemas import (
     AIAction,
@@ -149,7 +150,7 @@ class AIDecisionEngine:
             )
             log.warning("ai.provider_failed", error=str(exc), instrument=str(instrument))
             return AIDecisionResult.reject(reason, str(exc))
-        except Exception as exc:  # noqa: BLE001 — never let an AI fault propagate
+        except Exception as exc:
             log.exception("ai.unexpected_error", error=str(exc))
             return AIDecisionResult.reject(AIRejectionReason.PROVIDER_ERROR, str(exc))
 
@@ -276,7 +277,7 @@ class AIDecisionEngine:
         instrument: Instrument,
         snapshot: MarketSnapshot,
         position: Position | None = None,
-        equity: Decimal = Decimal("0"),
+        equity: Decimal = Decimal(0),
     ) -> OrderIntent | None:
         """Convert an accepted decision into a plain OrderIntent.
 
@@ -308,9 +309,9 @@ class AIDecisionEngine:
             ):
                 return None
 
-        nominal = Decimal("1")
+        nominal = Decimal(1)
         if equity > 0 and price > 0:
-            nominal = max(Decimal("1"), ((equity * Decimal("0.10")) / price).quantize(Decimal("1")))
+            nominal = max(Decimal(1), ((equity * Decimal("0.10")) / price).quantize(Decimal(1)))
 
         return OrderIntent(
             instrument=instrument,

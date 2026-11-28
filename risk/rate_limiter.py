@@ -10,7 +10,7 @@ that a runaway loop produces and that IBKR's pacing rules punish.
 from __future__ import annotations
 
 from collections import deque
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 
 class OrderRateLimiter:
@@ -25,16 +25,16 @@ class OrderRateLimiter:
             self._timestamps.popleft()
 
     def would_exceed(self, *, now: datetime | None = None) -> bool:
-        now = now or datetime.now(timezone.utc)
+        now = now or datetime.now(UTC)
         self._prune(now)
         return len(self._timestamps) >= self._max
 
     def record(self, *, now: datetime | None = None) -> None:
-        now = now or datetime.now(timezone.utc)
+        now = now or datetime.now(UTC)
         self._prune(now)
         self._timestamps.append(now)
 
     @property
     def current_count(self) -> int:
-        self._prune(datetime.now(timezone.utc))
+        self._prune(datetime.now(UTC))
         return len(self._timestamps)

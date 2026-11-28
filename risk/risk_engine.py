@@ -32,13 +32,13 @@ must not let an order through by virtue of having crashed.
 
 from __future__ import annotations
 
-from datetime import datetime, time, timezone
+from datetime import UTC, datetime, time
 from decimal import Decimal
 
 import structlog
 
 from data.models import MarketSnapshot
-from execution.execution_models import OrderIntent, OrderSide, OrderType
+from execution.execution_models import OrderIntent, OrderSide
 from portfolio.portfolio_manager import MissingPriceError, PortfolioManager
 from risk.decisions import RejectionReason, RiskAssessment, RiskDecision
 from risk.exposure_manager import ExposureManager
@@ -54,14 +54,14 @@ class RiskEngineLimits:
     from config once; no runtime mutation path exists."""
 
     __slots__ = (
-        "max_risk_per_trade",
         "max_daily_loss",
-        "max_portfolio_drawdown",
-        "max_position_size",
         "max_gross_exposure",
+        "max_market_data_age_seconds",
         "max_open_positions",
         "max_orders_per_minute",
-        "max_market_data_age_seconds",
+        "max_portfolio_drawdown",
+        "max_position_size",
+        "max_risk_per_trade",
         "max_spread_pct",
         "price_sanity_band_pct",
         "target_sanity_band_pct",
@@ -99,19 +99,19 @@ class RiskEngineLimits:
         )
 
     @classmethod
-    def from_config(cls, risk_limits: object) -> "RiskEngineLimits":
+    def from_config(cls, risk_limits: object) -> RiskEngineLimits:
         """Build from app.config.RiskLimits without importing it, keeping
         this module usable in isolation (e.g. backtests)."""
         return cls(
-            max_risk_per_trade=Decimal(str(getattr(risk_limits, "max_risk_per_trade"))),
-            max_daily_loss=Decimal(str(getattr(risk_limits, "max_daily_loss"))),
-            max_portfolio_drawdown=Decimal(str(getattr(risk_limits, "max_portfolio_drawdown"))),
-            max_position_size=Decimal(str(getattr(risk_limits, "max_position_size"))),
-            max_gross_exposure=Decimal(str(getattr(risk_limits, "max_gross_exposure"))),
-            max_open_positions=int(getattr(risk_limits, "max_open_positions")),
-            max_orders_per_minute=int(getattr(risk_limits, "max_orders_per_minute")),
+            max_risk_per_trade=Decimal(str(risk_limits.max_risk_per_trade)),
+            max_daily_loss=Decimal(str(risk_limits.max_daily_loss)),
+            max_portfolio_drawdown=Decimal(str(risk_limits.max_portfolio_drawdown)),
+            max_position_size=Decimal(str(risk_limits.max_position_size)),
+            max_gross_exposure=Decimal(str(risk_limits.max_gross_exposure)),
+            max_open_positions=int(risk_limits.max_open_positions),
+            max_orders_per_minute=int(risk_limits.max_orders_per_minute),
             max_market_data_age_seconds=float(
-                getattr(risk_limits, "max_market_data_age_seconds")
+                risk_limits.max_market_data_age_seconds
             ),
         )
 
@@ -180,7 +180,7 @@ class RiskEngine:
 
     def current_drawdown(self, equity: Decimal) -> Decimal:
         if not self._peak_equity:
-            return Decimal("0")
+            return Decimal(0)
         return (self._peak_equity - equity) / self._peak_equity
 
     # ---- main entry point ---------------------------------------------------
@@ -200,7 +200,7 @@ class RiskEngine:
         a rejection, because a risk engine that crashes must not be
         interpreted as approval.
         """
-        now = now or datetime.now(timezone.utc)
+        now = now or datetime.now(UTC)
         assessment = RiskAssessment(requested_quantity=intent.quantity)
 
         try:
@@ -276,7 +276,7 @@ class RiskEngine:
             )
             return assessment
 
-        except Exception as exc:  # noqa: BLE001 — fail closed on any fault
+        except Exception as exc:
             log.exception("risk.internal_error", intent_id=intent.intent_id, error=str(exc))
             assessment.approved = False
             assessment.decisions.append(
@@ -516,7 +516,7 @@ class RiskEngine:
                     RejectionReason.MAX_RISK_PER_TRADE_EXCEEDED,
                     f"Sizer returned zero: {result.detail}",
                 ),
-                Decimal("0"),
+                Decimal(0),
             )
         return (
             RiskDecision.approve(

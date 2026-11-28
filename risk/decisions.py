@@ -18,7 +18,7 @@ Design decisions:
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 from enum import StrEnum
 
@@ -69,16 +69,16 @@ class RiskDecision(BaseModel):
     reason: RejectionReason | None = None
     detail: str = ""
     check_name: str = ""
-    evaluated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    evaluated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
     @classmethod
-    def approve(cls, check_name: str, detail: str = "") -> "RiskDecision":
+    def approve(cls, check_name: str, detail: str = "") -> RiskDecision:
         return cls(approved=True, check_name=check_name, detail=detail)
 
     @classmethod
     def reject(
         cls, check_name: str, reason: RejectionReason, detail: str = ""
-    ) -> "RiskDecision":
+    ) -> RiskDecision:
         return cls(approved=False, check_name=check_name, reason=reason, detail=detail)
 
 
@@ -89,9 +89,9 @@ class RiskAssessment(BaseModel):
 
     approved: bool = False
     decisions: list[RiskDecision] = Field(default_factory=list)
-    approved_quantity: Decimal = Decimal("0")
-    requested_quantity: Decimal = Decimal("0")
-    evaluated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    approved_quantity: Decimal = Decimal(0)
+    requested_quantity: Decimal = Decimal(0)
+    evaluated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
     @property
     def rejections(self) -> list[RiskDecision]:

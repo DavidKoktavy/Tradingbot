@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -26,7 +26,7 @@ def snapshot(
 ) -> MarketSnapshot:
     return MarketSnapshot(
         instrument=instrument,
-        timestamp=datetime.now(timezone.utc) - timedelta(seconds=age_seconds),
+        timestamp=datetime.now(UTC) - timedelta(seconds=age_seconds),
         bid=float(bid),
         ask=float(ask),
         last=100.0,
@@ -60,9 +60,9 @@ def portfolio():
     pm = PortfolioManager()
     pm.update_account(
         AccountState(
-            equity=Decimal("100000"),
-            cash=Decimal("100000"),
-            buying_power=Decimal("200000"),
+            equity=Decimal(100000),
+            cash=Decimal(100000),
+            buying_power=Decimal(200000),
         )
     )
     return pm
@@ -101,7 +101,7 @@ def test_approved_quantity_respects_risk_budget(engine):
     # 0.5% of 100k = $500 risk; stop distance 5 -> 100 shares max
     a = engine.evaluate(intent(quantity="100"), snapshot=snapshot(), prices={})
     assert a.approved
-    assert a.approved_quantity == Decimal("100")
+    assert a.approved_quantity == Decimal(100)
 
 
 # ---- hard blocks ---------------------------------------------------------
@@ -172,25 +172,25 @@ def test_absurd_limit_price_rejected(engine):
 
 
 def test_daily_loss_limit_blocks_new_trades(engine, portfolio):
-    portfolio.update_account(AccountState(equity=Decimal("97000"), buying_power=Decimal("100000")))
+    portfolio.update_account(AccountState(equity=Decimal(97000), buying_power=Decimal(100000)))
     a = engine.evaluate(intent(), snapshot=snapshot(), prices={})
     assert not a.approved
     assert a.reason is RejectionReason.MAX_DAILY_LOSS_BREACHED
 
 
 def test_drawdown_limit_blocks(engine, portfolio):
-    engine.update_peak_equity(Decimal("120000"))
-    portfolio.start_new_session(Decimal("100000"))
-    portfolio.update_account(AccountState(equity=Decimal("100000"), buying_power=Decimal("100000")))
+    engine.update_peak_equity(Decimal(120000))
+    portfolio.start_new_session(Decimal(100000))
+    portfolio.update_account(AccountState(equity=Decimal(100000), buying_power=Decimal(100000)))
     a = engine.evaluate(intent(), snapshot=snapshot(), prices={})
     assert not a.approved
     assert a.reason is RejectionReason.MAX_DRAWDOWN_BREACHED
 
 
 def test_peak_equity_never_decreases(engine):
-    engine.update_peak_equity(Decimal("120000"))
-    engine.update_peak_equity(Decimal("90000"))
-    assert engine.peak_equity == Decimal("120000")
+    engine.update_peak_equity(Decimal(120000))
+    engine.update_peak_equity(Decimal(90000))
+    assert engine.peak_equity == Decimal(120000)
 
 
 def test_max_open_positions_blocks_new_symbol(portfolio, kill_switch, halt):
@@ -203,7 +203,7 @@ def test_max_open_positions_blocks_new_symbol(portfolio, kill_switch, halt):
         intent=OrderIntent(
             instrument=Instrument(symbol="MSFT"),
             side=OrderSide.BUY,
-            quantity=Decimal("10"),
+            quantity=Decimal(10),
             source="test",
         )
     )
@@ -212,12 +212,12 @@ def test_max_open_positions_blocks_new_symbol(portfolio, kill_switch, halt):
         Fill(
             fill_id="f",
             order_id=order.order_id,
-            timestamp=datetime.now(timezone.utc),
-            quantity=Decimal("10"),
-            price=Decimal("300"),
+            timestamp=datetime.now(UTC),
+            quantity=Decimal(10),
+            price=Decimal(300),
         ),
     )
-    a = engine.evaluate(intent(), snapshot=snapshot(), prices={"MSFT:SMART:USD": Decimal("300")})
+    a = engine.evaluate(intent(), snapshot=snapshot(), prices={"MSFT:SMART:USD": Decimal(300)})
     assert not a.approved
     assert a.reason is RejectionReason.MAX_OPEN_POSITIONS_EXCEEDED
 
@@ -235,12 +235,12 @@ def test_adding_to_existing_position_not_blocked_by_position_count(
         Fill(
             fill_id="f",
             order_id=order.order_id,
-            timestamp=datetime.now(timezone.utc),
-            quantity=Decimal("10"),
-            price=Decimal("100"),
+            timestamp=datetime.now(UTC),
+            quantity=Decimal(10),
+            price=Decimal(100),
         ),
     )
-    a = engine.evaluate(intent(quantity="10"), snapshot=snapshot(), prices={AAPL_KEY: Decimal("100")})
+    a = engine.evaluate(intent(quantity="10"), snapshot=snapshot(), prices={AAPL_KEY: Decimal(100)})
     # Not blocked on position count (may pass or fail other checks).
     assert a.reason is not RejectionReason.MAX_OPEN_POSITIONS_EXCEEDED
 
@@ -269,7 +269,7 @@ def test_position_size_limit_enforced(portfolio, kill_switch, halt):
     a = engine.evaluate(intent(quantity="1000"), snapshot=snapshot(), prices={})
     # Sizer caps at 1% of equity = $1000 / $100 = 10 shares.
     assert a.approved
-    assert a.approved_quantity == Decimal("10")
+    assert a.approved_quantity == Decimal(10)
 
 
 def test_gross_exposure_limit_enforced(portfolio, kill_switch, halt):
@@ -295,7 +295,7 @@ def test_missing_price_for_open_position_fails_closed(engine, portfolio):
         intent=OrderIntent(
             instrument=Instrument(symbol="TSLA"),
             side=OrderSide.BUY,
-            quantity=Decimal("10"),
+            quantity=Decimal(10),
             source="test",
         )
     )
@@ -304,9 +304,9 @@ def test_missing_price_for_open_position_fails_closed(engine, portfolio):
         Fill(
             fill_id="f",
             order_id=order.order_id,
-            timestamp=datetime.now(timezone.utc),
-            quantity=Decimal("10"),
-            price=Decimal("200"),
+            timestamp=datetime.now(UTC),
+            quantity=Decimal(10),
+            price=Decimal(200),
         ),
     )
     a = engine.evaluate(intent(), snapshot=snapshot(), prices={})  # no TSLA mark
@@ -383,9 +383,9 @@ def test_distant_take_profit_is_allowed(engine):
     far_target = OrderIntent(
         instrument=AAPL,
         side=OrderSide.BUY,
-        quantity=Decimal("10"),
-        stop_loss=Decimal("97"),
-        take_profit=Decimal("130"),  # 30% away: a real target, not a typo
+        quantity=Decimal(10),
+        stop_loss=Decimal(97),
+        take_profit=Decimal(130),  # 30% away: a real target, not a typo
         source="test",
     )
     b = engine.evaluate(far_target, snapshot=snapshot(), prices={})
@@ -397,9 +397,9 @@ def test_absurd_take_profit_still_rejected(engine):
     absurd = OrderIntent(
         instrument=AAPL,
         side=OrderSide.BUY,
-        quantity=Decimal("10"),
-        stop_loss=Decimal("97"),
-        take_profit=Decimal("5000"),
+        quantity=Decimal(10),
+        stop_loss=Decimal(97),
+        take_profit=Decimal(5000),
         source="test",
     )
     a = engine.evaluate(absurd, snapshot=snapshot(), prices={})
@@ -413,8 +413,8 @@ def test_distant_stop_loss_still_rejected(engine):
     far_stop = OrderIntent(
         instrument=AAPL,
         side=OrderSide.BUY,
-        quantity=Decimal("10"),
-        stop_loss=Decimal("40"),  # 60% away
+        quantity=Decimal(10),
+        stop_loss=Decimal(40),  # 60% away
         source="test",
     )
     a = engine.evaluate(far_stop, snapshot=snapshot(), prices={})

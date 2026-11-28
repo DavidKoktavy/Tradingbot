@@ -8,7 +8,7 @@ around the controls. These are the tests that would fail loudly if a
 future refactor accidentally opened a bypass.
 """
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 
 import pytest
@@ -31,9 +31,9 @@ def pipeline():
     portfolio = PortfolioManager()
     portfolio.update_account(
         AccountState(
-            equity=Decimal("100000"),
-            cash=Decimal("100000"),
-            buying_power=Decimal("200000"),
+            equity=Decimal(100000),
+            cash=Decimal(100000),
+            buying_power=Decimal(200000),
         )
     )
     kill_switch = KillSwitch()
@@ -52,7 +52,7 @@ def pipeline():
 def snap():
     return MarketSnapshot(
         instrument=AAPL,
-        timestamp=datetime.now(timezone.utc),
+        timestamp=datetime.now(UTC),
         bid=99.95,
         ask=100.05,
         last=100.0,
@@ -63,9 +63,9 @@ def ai_intent(**kw):
     defaults = dict(
         instrument=AAPL,
         side=OrderSide.BUY,
-        quantity=Decimal("100"),
+        quantity=Decimal(100),
         order_type=OrderType.MARKET,
-        stop_loss=Decimal("95"),
+        stop_loss=Decimal(95),
         source="ai",
         strategy="momentum",
     )
@@ -106,10 +106,10 @@ def test_ai_oversized_request_is_silently_trimmed(pipeline):
     """The AI asks for 10,000 shares. It gets the risk-permitted size,
     with no error and no negotiation."""
     engine, validator, store, *_ = pipeline
-    assessment, decision, order = run(engine, validator, ai_intent(quantity=Decimal("10000")))
+    assessment, decision, order = run(engine, validator, ai_intent(quantity=Decimal(10000)))
     assert assessment.approved
     assert assessment.was_reduced
-    assert order.intent.quantity < Decimal("10000")
+    assert order.intent.quantity < Decimal(10000)
     assert order.intent.quantity == assessment.approved_quantity
 
 
@@ -137,9 +137,9 @@ def test_ai_cannot_forge_approval_by_mutating_intent(pipeline):
     """OrderIntent is frozen — an AI-driven code path cannot enlarge a
     quantity after it was approved."""
     engine, validator, store, *_ = pipeline
-    intent = ai_intent(quantity=Decimal("10"))
+    intent = ai_intent(quantity=Decimal(10))
     with pytest.raises(ValidationError):
-        intent.quantity = Decimal("100000")
+        intent.quantity = Decimal(100000)
 
 
 def test_repeated_identical_ai_signal_is_deduped(pipeline):
@@ -182,10 +182,10 @@ def test_market_order_may_carry_protective_stop():
     intent = OrderIntent(
         instrument=AAPL,
         side=OrderSide.BUY,
-        quantity=Decimal("100"),
+        quantity=Decimal(100),
         order_type=OrderType.MARKET,
-        stop_loss=Decimal("95"),
-        take_profit=Decimal("110"),
+        stop_loss=Decimal(95),
+        take_profit=Decimal(110),
         source="test",
     )
     assert intent.order_type is OrderType.MARKET
@@ -197,9 +197,9 @@ def test_inverted_protective_levels_rejected_long():
         OrderIntent(
             instrument=AAPL,
             side=OrderSide.BUY,
-            quantity=Decimal("100"),
-            stop_loss=Decimal("110"),
-            take_profit=Decimal("95"),
+            quantity=Decimal(100),
+            stop_loss=Decimal(110),
+            take_profit=Decimal(95),
             source="test",
         )
 
@@ -209,8 +209,8 @@ def test_inverted_protective_levels_rejected_short():
         OrderIntent(
             instrument=AAPL,
             side=OrderSide.SELL,
-            quantity=Decimal("100"),
-            stop_loss=Decimal("95"),
-            take_profit=Decimal("110"),
+            quantity=Decimal(100),
+            stop_loss=Decimal(95),
+            take_profit=Decimal(110),
             source="test",
         )

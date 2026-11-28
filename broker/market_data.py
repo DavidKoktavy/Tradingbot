@@ -22,6 +22,7 @@ Design decisions:
 from __future__ import annotations
 
 import asyncio
+import math
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 from enum import IntEnum
@@ -94,7 +95,7 @@ def _ticker_to_snapshot(instrument: Instrument, ticker: Any) -> MarketSnapshot:
         if x is None:
             return None
         try:
-            if x != x or x < 0:  # NaN check via x != x
+            if math.isnan(x) or x < 0:
                 return None
         except TypeError:
             return None

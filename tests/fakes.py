@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Self
 
 
 class FakeEvent:
@@ -14,7 +14,7 @@ class FakeEvent:
     def __init__(self) -> None:
         self._callbacks: list[Any] = []
 
-    def __iadd__(self, callback: Any) -> FakeEvent:
+    def __iadd__(self, callback: Any) -> Self:
         self._callbacks.append(callback)
         return self
 

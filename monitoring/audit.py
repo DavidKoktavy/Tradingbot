@@ -153,10 +153,10 @@ class DecisionRecord(BaseModel):
         """Human-readable narrative. This is what an operator reads when
         asking 'why did the agent do this?'"""
         lines = [
-            f"Decision {self.record_id} at {self.timestamp.isoformat()} "
-            f"[{self.trading_mode}] cycle {self.cycle}",
-            f"Instrument: {self.instrument}  mid={self.mid}  "
-            f"data_age={self.data_age_seconds}s",
+            (f"Decision {self.record_id} at {self.timestamp.isoformat()} "
+            f"[{self.trading_mode}] cycle {self.cycle}"),
+            (f"Instrument: {self.instrument}  mid={self.mid}  "
+            f"data_age={self.data_age_seconds}s"),
         ]
         if self.regime:
             lines.append(f"Regime: {self.regime} (confidence {self.regime_confidence})")

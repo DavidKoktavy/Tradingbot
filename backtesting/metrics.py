@@ -109,8 +109,8 @@ class MetricsResult(BaseModel):
         lines = [
             f"Trades: {self.n_trades}  Periods: {self.n_periods}",
             f"Total return: {fmt(self.total_return, True)}  CAGR: {fmt(self.cagr, True)}",
-            f"Sharpe: {fmt(self.sharpe)}  Sortino: {fmt(self.sortino)}  "
-            f"Calmar: {fmt(self.calmar)}",
+            (f"Sharpe: {fmt(self.sharpe)}  Sortino: {fmt(self.sortino)}  "
+            f"Calmar: {fmt(self.calmar)}"),
             f"Max drawdown: {fmt(self.max_drawdown, True)}",
             f"Win rate: {fmt(self.win_rate, True)}  Profit factor: {fmt(self.profit_factor)}",
             f"Expectancy: {fmt(self.expectancy)}  Commission: {self.total_commission:.2f}",

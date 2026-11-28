@@ -24,13 +24,13 @@ def snap(mid="100.00"):
 
 
 def _intent(**kw):
-    defaults = dict(
-        instrument=AAPL,
-        side=OrderSide.BUY,
-        quantity=Decimal(100),
-        order_type=OrderType.MARKET,
-        source="momentum",
-    )
+    defaults = {
+        "instrument": AAPL,
+        "side": OrderSide.BUY,
+        "quantity": Decimal(100),
+        "order_type": OrderType.MARKET,
+        "source": "momentum",
+    }
     defaults.update(kw)
     return OrderIntent(**defaults)
 

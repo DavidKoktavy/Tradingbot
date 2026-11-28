@@ -52,7 +52,6 @@ async def test_old_snapshot_is_stale(instrument):
     await svc.subscribe(instrument)
     key = svc._key(instrument)
     # Manually age the stored snapshot.
-    snap = svc.get_snapshot(instrument)
     ticker = svc._tickers[key]
     ticker.last = 50.0
     await ticker.updateEvent.emit(ticker)

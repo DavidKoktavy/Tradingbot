@@ -198,5 +198,5 @@ def parse_ai_json(raw: str) -> dict:
 
     obj = json.loads(text[start : end + 1])
     if not isinstance(obj, dict):
-        raise ValueError("Top-level JSON value is not an object")
+        raise ValueError("Top-level JSON value is not an object")  # noqa: TRY004 - callers catch ValueError
     return obj

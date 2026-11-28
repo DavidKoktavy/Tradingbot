@@ -419,9 +419,9 @@ def proposal(name="ai_momentum_v2", version="0.1.0") -> ResearchProposal:
 
 
 def good_metrics(**over) -> MetricsResult:
-    base = dict(
-        n_trades=50, total_return=0.15, sharpe=1.2, max_drawdown=0.10, profit_factor=1.4
-    )
+    base = {
+        "n_trades": 50, "total_return": 0.15, "sharpe": 1.2, "max_drawdown": 0.10, "profit_factor": 1.4
+    }
     base.update(over)
     return MetricsResult(**base)
 

@@ -41,13 +41,13 @@ AAPL = Instrument(symbol="AAPL")
 
 
 def _intent(**kw: Any) -> OrderIntent:
-    defaults: dict[str, Any] = dict(
-        instrument=AAPL,
-        side=OrderSide.BUY,
-        quantity=Decimal(100),
-        order_type=OrderType.MARKET,
-        source="momentum",
-    )
+    defaults: dict[str, Any] = {
+        "instrument": AAPL,
+        "side": OrderSide.BUY,
+        "quantity": Decimal(100),
+        "order_type": OrderType.MARKET,
+        "source": "momentum",
+    }
     defaults.update(kw)
     return OrderIntent(**defaults)
 

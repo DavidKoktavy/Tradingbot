@@ -39,7 +39,9 @@ dev = [
     # starlette releases.
     "httpx2",
     "psutil>=5.9",
-    "ruff>=0.4",
+    # Pinned: a new ruff release can add rules and fail CI without any code change.
+    # Bump deliberately and re-triage.
+    "ruff==0.17.6",
     "mypy>=1.10",
 ]
 
@@ -56,6 +58,17 @@ packages = [
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+
+# Rules deliberately not enforced in the test and script trees. Each one is
+# a conscious triage decision, not a blanket silence:
+#   RUF059 - tests unpack fixtures they do not need in every case; the names document the setup.
+#   B017   - tests assert "some failure" in places where the exact exception type is not part of the contract.
+#            Tightening these to specific types is a follow-up.
+#   RUF012 - a test double's mutable class attribute is intentional.
+#   BLE001 - smoke-test scripts report every failure to the operator instead of aborting.
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["RUF059", "B017", "RUF012"]
+"scripts/**" = ["BLE001"]
 
 [tool.mypy]
 python_version = "3.12"

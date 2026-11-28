@@ -14,10 +14,10 @@ from broker.simulated_broker import SimulatedBrokerGateway
 
 
 def loop_args(**overrides):
-    defaults = dict(
-        symbols=["AAPL"], strategies=["ma_crossover"], cycle_seconds=5.0,
-        max_cycles=1, bar_size="1 min", history_duration="2 D",
-    )
+    defaults = {
+        "symbols": ["AAPL"], "strategies": ["ma_crossover"], "cycle_seconds": 5.0,
+        "max_cycles": 1, "bar_size": "1 min", "history_duration": "2 D",
+    }
     defaults.update(overrides)
     return argparse.Namespace(**defaults)
 

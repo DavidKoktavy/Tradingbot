@@ -234,9 +234,9 @@ class DeflationReport:
 
     def summary(self) -> str:
         lines = [
-            f"Observed Sharpe: {self.observed_sharpe:.3f} "
+            (f"Observed Sharpe: {self.observed_sharpe:.3f} "
             f"(from {self.n_observations} observations, {self.n_trades} trades, "
-            f"{self.n_trials} trials searched)",
+            f"{self.n_trials} trials searched)"),
         ]
         if self.expected_max_sharpe_by_chance is not None:
             lines.append(

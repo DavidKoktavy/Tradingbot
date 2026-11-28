@@ -176,6 +176,6 @@ def test_fill_is_only_path_to_filled(intent):
     # There must be no way to reach FILLED from SUBMITTED except via a fill
     # object; transition_to alone is legal but apply_fill is what the
     # execution listener uses. Verify direct CREATED->FILLED is blocked.
-    order = Order(intent=intent)
+    Order(intent=intent)
     assert not can_transition(OrderState.CREATED, OrderState.FILLED)
     assert not can_transition(OrderState.APPROVED, OrderState.FILLED)

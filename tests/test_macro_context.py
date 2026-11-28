@@ -27,16 +27,16 @@ CORN = Instrument(symbol="CORN")
 
 
 def factor(**overrides) -> MacroFactor:
-    defaults = dict(
-        name="Test factor",
-        category=MacroCategory.CLIMATE,
-        stance=MacroStance.MIXED_UNCERTAIN,
-        description="A hedged, uncertain description.",
-        affected_symbols=["CORN"],
-        confidence=0.4,
-        source="operator note",
-        expires_at=date.today() + timedelta(days=90),
-    )
+    defaults = {
+        "name": "Test factor",
+        "category": MacroCategory.CLIMATE,
+        "stance": MacroStance.MIXED_UNCERTAIN,
+        "description": "A hedged, uncertain description.",
+        "affected_symbols": ["CORN"],
+        "confidence": 0.4,
+        "source": "operator note",
+        "expires_at": date.today() + timedelta(days=90),
+    }
     defaults.update(overrides)
     return MacroFactor(**defaults)
 

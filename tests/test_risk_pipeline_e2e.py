@@ -60,15 +60,15 @@ def snap():
 
 
 def ai_intent(**kw):
-    defaults = dict(
-        instrument=AAPL,
-        side=OrderSide.BUY,
-        quantity=Decimal(100),
-        order_type=OrderType.MARKET,
-        stop_loss=Decimal(95),
-        source="ai",
-        strategy="momentum",
-    )
+    defaults = {
+        "instrument": AAPL,
+        "side": OrderSide.BUY,
+        "quantity": Decimal(100),
+        "order_type": OrderType.MARKET,
+        "stop_loss": Decimal(95),
+        "source": "ai",
+        "strategy": "momentum",
+    }
     defaults.update(kw)
     return OrderIntent(**defaults)
 

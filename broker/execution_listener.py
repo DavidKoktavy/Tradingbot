@@ -192,7 +192,7 @@ class ExecutionListener:
         if not order_ref:
             return None
 
-        commission = Decimal("0")
+        commission = Decimal(0)
         report = getattr(ib_fill, "commissionReport", None)
         if report is not None and getattr(report, "commission", None):
             commission = Decimal(str(report.commission))

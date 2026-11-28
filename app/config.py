@@ -97,7 +97,7 @@ class Settings(BaseSettings):
     ai: AISettings = Field(default_factory=AISettings)
 
     @model_validator(mode="after")
-    def _guard_live_trading(self) -> "Settings":
+    def _guard_live_trading(self) -> Settings:
         """Refuse to construct a Settings object in an inconsistent LIVE
         state. This runs at startup, so a misconfigured deployment fails
         fast instead of silently running in an unintended mode."""

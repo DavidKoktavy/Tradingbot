@@ -24,10 +24,11 @@ Design decisions:
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
-from typing import Any, Iterator
+from typing import Any
 
 import structlog
 from sqlalchemy import create_engine, select
@@ -312,7 +313,7 @@ class Repository:
         def write(session: Session) -> None:
             session.add(
                 RiskEventRow(
-                    timestamp=timestamp or datetime.now(timezone.utc),
+                    timestamp=timestamp or datetime.now(UTC),
                     trading_mode=self._mode,
                     event_type=event_type,
                     severity=severity,
@@ -345,7 +346,7 @@ class Repository:
         equity: Decimal,
         cash: Decimal,
         buying_power: Decimal,
-        realised_pnl: Decimal = Decimal("0"),
+        realised_pnl: Decimal = Decimal(0),
         unrealised_pnl: Decimal | None = None,
         gross_exposure: Decimal | None = None,
         open_positions: int = 0,
@@ -353,7 +354,7 @@ class Repository:
         def write(session: Session) -> None:
             session.add(
                 AccountSnapshotRow(
-                    timestamp=datetime.now(timezone.utc),
+                    timestamp=datetime.now(UTC),
                     trading_mode=self._mode,
                     equity=equity,
                     cash=cash,
@@ -382,8 +383,8 @@ class Repository:
         Returns None rather than raising: an unreadable database must not
         prevent startup, and the caller falls back to live equity.
         """
-        target = day or datetime.now(timezone.utc).date()
-        start = datetime.combine(target, time.min, tzinfo=timezone.utc)
+        target = day or datetime.now(UTC).date()
+        start = datetime.combine(target, time.min, tzinfo=UTC)
         end = start + timedelta(days=1)
         try:
             with self.session() as session:

@@ -18,7 +18,7 @@ from sqlalchemy import engine_from_config, pool
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from database.models import Base  # noqa: E402
+from database.models import Base
 
 config = context.config
 if config.config_file_name is not None:

@@ -31,7 +31,7 @@ Design decisions:
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import structlog
 from pydantic import BaseModel, Field
@@ -71,7 +71,7 @@ class ModeAuthorisation(BaseModel):
     enable_live_trading: bool = False
     confirmation_phrase: str = ""
     operator_acknowledged: bool = False
-    authorised_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    authorised_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
     @property
     def is_complete(self) -> bool:

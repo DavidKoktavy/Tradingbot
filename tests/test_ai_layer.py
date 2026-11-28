@@ -5,7 +5,7 @@ steered by injected content.
 """
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 
 import pytest
@@ -36,7 +36,7 @@ AAPL = Instrument(symbol="AAPL")
 def snap(mid: float = 100.0) -> MarketSnapshot:
     return MarketSnapshot(
         instrument=AAPL,
-        timestamp=datetime.now(timezone.utc),
+        timestamp=datetime.now(UTC),
         bid=mid - 0.05,
         ask=mid + 0.05,
         last=mid,
@@ -325,7 +325,7 @@ async def test_high_confidence_grants_nothing():
     )
     assert result.accepted
     intent = AIDecisionEngine.to_order_intent(
-        result.decision, instrument=AAPL, snapshot=snap(), equity=Decimal("100000")
+        result.decision, instrument=AAPL, snapshot=snap(), equity=Decimal(100000)
     )
     # The intent is an ordinary intent with no privileged marking.
     assert intent.source == "ai"
@@ -346,7 +346,7 @@ async def test_null_provider_declines_cleanly():
 def test_buy_decision_becomes_ordinary_intent():
     d = AIDecision.model_validate(json.loads(good_decision()))
     intent = AIDecisionEngine.to_order_intent(
-        d, instrument=AAPL, snapshot=snap(), equity=Decimal("100000")
+        d, instrument=AAPL, snapshot=snap(), equity=Decimal(100000)
     )
     assert intent.side is OrderSide.BUY
     assert intent.source == "ai"
@@ -357,12 +357,12 @@ def test_close_decision_flattens_existing_position():
     d = AIDecision.model_validate(
         json.loads(good_decision(action="CLOSE", entry=None, stop_loss=None, take_profit=None))
     )
-    position = Position(instrument=AAPL, quantity=Decimal("50"), average_cost=Decimal("95"))
+    position = Position(instrument=AAPL, quantity=Decimal(50), average_cost=Decimal(95))
     intent = AIDecisionEngine.to_order_intent(
         d, instrument=AAPL, snapshot=snap(), position=position
     )
     assert intent.side is OrderSide.SELL
-    assert intent.quantity == Decimal("50")
+    assert intent.quantity == Decimal(50)
 
 
 def test_close_with_no_position_produces_nothing():
@@ -374,7 +374,7 @@ def test_close_with_no_position_produces_nothing():
 
 def test_does_not_stack_same_side_position():
     d = AIDecision.model_validate(json.loads(good_decision()))
-    position = Position(instrument=AAPL, quantity=Decimal("50"), average_cost=Decimal("95"))
+    position = Position(instrument=AAPL, quantity=Decimal(50), average_cost=Decimal(95))
     assert (
         AIDecisionEngine.to_order_intent(
             d, instrument=AAPL, snapshot=snap(), position=position
@@ -412,7 +412,7 @@ async def test_provider_temperature_defaults_deterministic():
 
 
 def make_bars(closes: list[float]) -> list[Bar]:
-    base = datetime(2024, 1, 2, tzinfo=timezone.utc)
+    base = datetime(2024, 1, 2, tzinfo=UTC)
     from datetime import timedelta
 
     return [
@@ -473,7 +473,7 @@ def test_regime_detects_genuine_volatility_spike():
     from datetime import timedelta
 
     detector = RegimeDetector(trend_period=20, vol_lookback=30, slope_period=10)
-    base = datetime(2024, 1, 2, tzinfo=timezone.utc)
+    base = datetime(2024, 1, 2, tzinfo=UTC)
     bars = []
     for i in range(120):
         price = 100.0 + (0.5 if i % 2 else -0.5)

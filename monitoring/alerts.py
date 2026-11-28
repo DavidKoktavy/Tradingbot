@@ -27,7 +27,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from collections import deque
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 
 import structlog
@@ -64,7 +64,7 @@ class Alert(BaseModel):
     title: str
     detail: str = ""
     context: dict[str, str] = Field(default_factory=dict)
-    raised_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    raised_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
     def render(self) -> str:
         lines = [f"[{self.severity}] {self.title}"]
@@ -168,7 +168,7 @@ class AlertManager:
     ) -> Alert | None:
         """Raise an alert. Returns the Alert if delivered, or None if
         suppressed by cooldown."""
-        now = now or datetime.now(timezone.utc)
+        now = now or datetime.now(UTC)
 
         last = self._last_sent.get(key)
         if last is not None and now - last < self._cooldown:

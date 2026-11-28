@@ -19,14 +19,14 @@ Design decisions:
 
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from decimal import Decimal
 
 import structlog
 from pydantic import BaseModel, Field
 
 from data.models import Instrument
-from execution.execution_models import Fill, Order, OrderSide
+from execution.execution_models import Fill, Order
 from portfolio.positions import Position
 
 log = structlog.get_logger(__name__)
@@ -41,11 +41,11 @@ class AccountState(BaseModel):
     """Broker-reported account values. Refreshed by reconciliation, not
     computed locally, because the broker is the authority on margin."""
 
-    equity: Decimal = Decimal("0")
-    cash: Decimal = Decimal("0")
-    buying_power: Decimal = Decimal("0")
-    maintenance_margin: Decimal = Decimal("0")
-    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    equity: Decimal = Decimal(0)
+    cash: Decimal = Decimal(0)
+    buying_power: Decimal = Decimal(0)
+    maintenance_margin: Decimal = Decimal(0)
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 class PortfolioManager:
@@ -53,7 +53,7 @@ class PortfolioManager:
         self._positions: dict[str, Position] = {}
         self._account = AccountState()
         self._start_of_day_equity: Decimal | None = start_of_day_equity
-        self._session_date: date = datetime.now(timezone.utc).date()
+        self._session_date: date = datetime.now(UTC).date()
 
     # ---- positions --------------------------------------------------------
 
@@ -128,7 +128,7 @@ class PortfolioManager:
         """Explicitly roll the trading day. Called by the scheduler at
         session open — never implicitly on process start."""
         self._start_of_day_equity = equity
-        self._session_date = datetime.now(timezone.utc).date()
+        self._session_date = datetime.now(UTC).date()
         log.info("portfolio.new_session", equity=str(equity), date=str(self._session_date))
 
     @property
@@ -139,10 +139,10 @@ class PortfolioManager:
 
     @property
     def realized_pnl(self) -> Decimal:
-        return sum((p.realized_pnl for p in self._positions.values()), Decimal("0"))
+        return sum((p.realized_pnl for p in self._positions.values()), Decimal(0))
 
     def unrealized_pnl(self, prices: dict[str, Decimal]) -> Decimal:
-        total = Decimal("0")
+        total = Decimal(0)
         for key, position in self._positions.items():
             if position.is_flat:
                 continue
@@ -170,7 +170,7 @@ class PortfolioManager:
 
     def gross_exposure(self, prices: dict[str, Decimal]) -> Decimal:
         """Sum of absolute position values — longs and shorts both count."""
-        total = Decimal("0")
+        total = Decimal(0)
         for key, position in self._positions.items():
             if position.is_flat:
                 continue
@@ -181,7 +181,7 @@ class PortfolioManager:
 
     def net_exposure(self, prices: dict[str, Decimal]) -> Decimal:
         """Signed exposure — longs and shorts offset."""
-        total = Decimal("0")
+        total = Decimal(0)
         for key, position in self._positions.items():
             if position.is_flat:
                 continue

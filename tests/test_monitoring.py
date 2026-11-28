@@ -1,6 +1,6 @@
 """Phase 9 tests: health, metrics, alerts, dashboard."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -16,7 +16,6 @@ from monitoring.alerts import (
     AlertSeverity,
     CollectingProvider,
     FailingProvider,
-    LogNotificationProvider,
     alert_daily_loss,
     alert_kill_switch,
 )
@@ -46,7 +45,7 @@ AAPL = Instrument(symbol="AAPL")
 def snap(mid: float = 100.0, age: float = 0.0) -> MarketSnapshot:
     return MarketSnapshot(
         instrument=AAPL,
-        timestamp=datetime.now(timezone.utc) - timedelta(seconds=age),
+        timestamp=datetime.now(UTC) - timedelta(seconds=age),
         bid=mid - 0.05,
         ask=mid + 0.05,
         last=mid,
@@ -190,7 +189,7 @@ async def test_ai_unavailability_is_degraded():
 
 async def test_portfolio_check_flags_zero_equity():
     portfolio = PortfolioManager()
-    portfolio.update_account(AccountState(equity=Decimal("0")))
+    portfolio.update_account(AccountState(equity=Decimal(0)))
     monitor = HealthMonitor()
     monitor.register("portfolio", portfolio_check(portfolio), severity=Severity.CRITICAL)
     assert not (await monitor.run()).can_trade
@@ -198,13 +197,13 @@ async def test_portfolio_check_flags_zero_equity():
 
 async def test_loop_liveness_check():
     class Stats:
-        last_cycle_at = datetime.now(timezone.utc)
+        last_cycle_at = datetime.now(UTC)
 
     monitor = HealthMonitor()
     monitor.register("loop", loop_liveness_check(Stats()), severity=Severity.CRITICAL)
     assert (await monitor.run()).can_trade
 
-    Stats.last_cycle_at = datetime.now(timezone.utc) - timedelta(seconds=600)
+    Stats.last_cycle_at = datetime.now(UTC) - timedelta(seconds=600)
     assert not (await monitor.run()).can_trade
 
 
@@ -355,7 +354,7 @@ async def test_different_keys_not_suppressed():
 async def test_cooldown_expires():
     provider = CollectingProvider()
     manager = AlertManager([provider], cooldown_seconds=60)
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     await manager.raise_alert(
         key="k", category=AlertCategory.SYSTEM, severity=AlertSeverity.INFO,
         title="First", now=now,
@@ -444,7 +443,7 @@ def dashboard_state():
     portfolio = PortfolioManager()
     portfolio.update_account(
         AccountState(
-            equity=Decimal("100000"), cash=Decimal("100000"), buying_power=Decimal("200000")
+            equity=Decimal(100000), cash=Decimal(100000), buying_power=Decimal(200000)
         )
     )
     store = OrderStore()
@@ -489,7 +488,7 @@ def test_account_view_reports_missing_marks_rather_than_wrong_numbers(dashboard_
         intent=OrderIntent(
             instrument=Instrument(symbol="TSLA"),
             side=OrderSide.BUY,
-            quantity=Decimal("10"),
+            quantity=Decimal(10),
             source="test",
         )
     )
@@ -498,9 +497,9 @@ def test_account_view_reports_missing_marks_rather_than_wrong_numbers(dashboard_
         Fill(
             fill_id="f",
             order_id=order.order_id,
-            timestamp=datetime.now(timezone.utc),
-            quantity=Decimal("10"),
-            price=Decimal("200"),
+            timestamp=datetime.now(UTC),
+            quantity=Decimal(10),
+            price=Decimal(200),
         ),
     )
     view = dashboard_state.account_view()
@@ -523,7 +522,7 @@ def test_dashboard_survives_broken_component(dashboard_state):
             raise RuntimeError("component exploded")
 
         positions = {}
-        realized_pnl = Decimal("0")
+        realized_pnl = Decimal(0)
 
     dashboard_state.portfolio = Broken()
     view = dashboard_state.account_view()
@@ -686,7 +685,7 @@ def instrumented_loop():
     portfolio = PortfolioManager()
     portfolio.update_account(
         AccountState(
-            equity=Decimal("100000"), cash=Decimal("100000"), buying_power=Decimal("200000")
+            equity=Decimal(100000), cash=Decimal(100000), buying_power=Decimal(200000)
         )
     )
     ks, halt = KillSwitch(), TradingHalt()
@@ -696,7 +695,7 @@ def instrumented_loop():
     mode = ModeGate(TradingMode.PAPER)
     feed = MarketDataFeed()
     feed.snapshots[str(AAPL)] = snap()
-    base = datetime(2024, 1, 2, tzinfo=timezone.utc)
+    base = datetime(2024, 1, 2, tzinfo=UTC)
     feed.bars[str(AAPL)] = [
         Bar(timestamp=base + timedelta(days=i), open=c, high=c * 1.01, low=c * 0.99,
             close=c, volume=200000)
@@ -758,7 +757,7 @@ async def test_daily_loss_breach_raises_alert(instrumented_loop):
     loop, metrics, provider, portfolio, ks = instrumented_loop
     await loop.reconcile()
     portfolio.update_account(
-        AccountState(equity=Decimal("97000"), buying_power=Decimal("100000"))
+        AccountState(equity=Decimal(97000), buying_power=Decimal(100000))
     )
     await loop.run_cycle()
     assert ks.is_active
@@ -778,7 +777,7 @@ async def test_dirty_reconciliation_raises_alert(instrumented_loop):
 
     loop, metrics, provider, portfolio, ks = instrumented_loop
     loop._orders._gateway.set_position(
-        BrokerPosition(instrument=AAPL, quantity=Decimal("500"), average_cost=Decimal("90"))
+        BrokerPosition(instrument=AAPL, quantity=Decimal(500), average_cost=Decimal(90))
     )
     await loop.reconcile()
     assert any(a.category is AlertCategory.UNEXPECTED_POSITION for a in provider.alerts)

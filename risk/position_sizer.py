@@ -43,7 +43,7 @@ class SizingResult(BaseModel):
     quantity: Decimal
     method: str
     detail: str = ""
-    risk_amount: Decimal = Decimal("0")
+    risk_amount: Decimal = Decimal(0)
 
     @property
     def is_tradeable(self) -> bool:
@@ -56,7 +56,7 @@ class PositionSizer:
         *,
         max_risk_per_trade: Decimal,
         max_position_size: Decimal,
-        default_atr_stop_multiple: Decimal = Decimal("2"),
+        default_atr_stop_multiple: Decimal = Decimal(2),
         allow_fractional: bool = False,
     ) -> None:
         self._max_risk_per_trade = Decimal(str(max_risk_per_trade))
@@ -79,7 +79,7 @@ class PositionSizer:
     ) -> SizingResult:
         if equity <= 0 or entry_price <= 0:
             return SizingResult(
-                quantity=Decimal("0"),
+                quantity=Decimal(0),
                 method="none",
                 detail="Non-positive equity or entry price",
             )
@@ -89,7 +89,7 @@ class PositionSizer:
 
         if stop_distance is None or stop_distance <= 0:
             return SizingResult(
-                quantity=Decimal("0"),
+                quantity=Decimal(0),
                 method="none",
                 detail=(
                     "No stop price and no volatility estimate available — "
@@ -148,8 +148,8 @@ class PositionSizer:
 
     def _round(self, quantity: Decimal) -> Decimal:
         if quantity <= 0:
-            return Decimal("0")
+            return Decimal(0)
         if self._allow_fractional:
             return quantity.quantize(Decimal("0.0001"), rounding=ROUND_DOWN)
         # Truncate down: rounding up would breach limits on every trade.
-        return quantity.quantize(Decimal("1"), rounding=ROUND_DOWN)
+        return quantity.quantize(Decimal(1), rounding=ROUND_DOWN)

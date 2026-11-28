@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import AsyncIterator
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import IntEnum
 from typing import Any, Protocol
 
@@ -102,7 +102,7 @@ def _ticker_to_snapshot(instrument: Instrument, ticker: Any) -> MarketSnapshot:
 
     return MarketSnapshot(
         instrument=instrument,
-        timestamp=datetime.now(timezone.utc),
+        timestamp=datetime.now(UTC),
         bid=_clean(getattr(ticker, "bid", None)),
         ask=_clean(getattr(ticker, "ask", None)),
         last=_clean(getattr(ticker, "last", None)),
@@ -115,7 +115,7 @@ def _bar_data_to_bar(bar: Any) -> Bar:
     if isinstance(ts, str):
         ts = datetime.fromisoformat(ts)
     if ts.tzinfo is None:
-        ts = ts.replace(tzinfo=timezone.utc)
+        ts = ts.replace(tzinfo=UTC)
     return Bar(
         timestamp=ts,
         open=float(bar.open),

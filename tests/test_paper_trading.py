@@ -1,7 +1,7 @@
 """Phase 8 tests: mode gating, broker submission, execution handling, and
 the autonomous control loop."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -17,7 +17,7 @@ from app.mode_gate import (
 )
 from broker.execution_listener import ExecutionListener
 from broker.order_manager import OrderManager, OrderSubmissionError
-from broker.simulated_broker import SimulatedBrokerGateway, SimulationConfig
+from broker.simulated_broker import SimulatedBrokerGateway
 from data.models import Bar, Instrument, MarketSnapshot
 from execution.execution_models import (
     Fill,
@@ -50,7 +50,7 @@ def full_auth() -> ModeAuthorisation:
 def snap(mid: float = 100.0, age: float = 0.0) -> MarketSnapshot:
     return MarketSnapshot(
         instrument=AAPL,
-        timestamp=datetime.now(timezone.utc) - timedelta(seconds=age),
+        timestamp=datetime.now(UTC) - timedelta(seconds=age),
         bid=mid - 0.05,
         ask=mid + 0.05,
         last=mid,
@@ -64,7 +64,7 @@ def approved_order(quantity: str = "100") -> Order:
         instrument=AAPL,
         side=OrderSide.BUY,
         quantity=Decimal(quantity),
-        stop_loss=Decimal("95"),
+        stop_loss=Decimal(95),
         source="test",
     )
     assessment = RiskAssessment(
@@ -180,7 +180,7 @@ def sim_stack():
     store = OrderStore()
     portfolio = PortfolioManager()
     portfolio.update_account(
-        AccountState(equity=Decimal("100000"), buying_power=Decimal("200000"))
+        AccountState(equity=Decimal(100000), buying_power=Decimal(200000))
     )
     manager = OrderManager(gateway, store, ModeGate(TradingMode.PAPER))
     return gateway, store, portfolio, manager
@@ -263,10 +263,10 @@ def make_fill(order: Order, fill_id: str = "f1", qty: str = "100") -> Fill:
     return Fill(
         fill_id=fill_id,
         order_id=order.order_id,
-        timestamp=datetime.now(timezone.utc),
+        timestamp=datetime.now(UTC),
         quantity=Decimal(qty),
-        price=Decimal("100"),
-        commission=Decimal("1"),
+        price=Decimal(100),
+        commission=Decimal(1),
     )
 
 
@@ -278,7 +278,7 @@ async def test_fill_updates_portfolio(sim_stack):
     order.transition_to(OrderState.SUBMITTED)
 
     await listener.handle_fill(make_fill(order))
-    assert portfolio.get_position(AAPL).quantity == Decimal("100")
+    assert portfolio.get_position(AAPL).quantity == Decimal(100)
     assert order.state is OrderState.FILLED
 
 
@@ -294,7 +294,7 @@ async def test_duplicate_fill_is_ignored(sim_stack):
     fill = make_fill(order)
     await listener.handle_fill(fill)
     await listener.handle_fill(fill)  # same fill_id
-    assert portfolio.get_position(AAPL).quantity == Decimal("100")
+    assert portfolio.get_position(AAPL).quantity == Decimal(100)
     assert listener.fill_count == 1
 
 
@@ -306,9 +306,9 @@ async def test_fill_for_unknown_order_trips_kill_switch(sim_stack):
     orphan = Fill(
         fill_id="orphan",
         order_id="nonexistent",
-        timestamp=datetime.now(timezone.utc),
-        quantity=Decimal("100"),
-        price=Decimal("100"),
+        timestamp=datetime.now(UTC),
+        quantity=Decimal(100),
+        price=Decimal(100),
     )
     await listener.handle_fill(orphan)
     assert kill_switch.is_active
@@ -345,7 +345,7 @@ async def test_partial_fill_then_completion(sim_stack):
     assert order.state is OrderState.PARTIALLY_FILLED
     await listener.handle_fill(make_fill(order, "f2", "60"))
     assert order.state is OrderState.FILLED
-    assert portfolio.get_position(AAPL).quantity == Decimal("100")
+    assert portfolio.get_position(AAPL).quantity == Decimal(100)
 
 
 async def test_illegal_status_transition_is_refused(sim_stack):
@@ -375,7 +375,7 @@ async def test_simulated_fill_crosses_spread(sim_stack):
 
     fill = await gateway.try_fill(broker_id)
     assert fill is not None
-    assert fill.price > Decimal("100")  # buy pays up
+    assert fill.price > Decimal(100)  # buy pays up
     assert fill.commission > 0
 
 
@@ -420,7 +420,7 @@ async def test_no_snapshot_means_no_fill(sim_stack):
 
 
 def make_bars(closes: list[float]) -> list[Bar]:
-    base = datetime(2024, 1, 2, tzinfo=timezone.utc)
+    base = datetime(2024, 1, 2, tzinfo=UTC)
     return [
         Bar(
             timestamp=base + timedelta(days=i),
@@ -442,7 +442,7 @@ def loop_stack():
     portfolio = PortfolioManager()
     portfolio.update_account(
         AccountState(
-            equity=Decimal("100000"), cash=Decimal("100000"), buying_power=Decimal("200000")
+            equity=Decimal(100000), cash=Decimal(100000), buying_power=Decimal(200000)
         )
     )
     kill_switch = KillSwitch()
@@ -501,7 +501,7 @@ async def test_dirty_reconciliation_keeps_trading_halted(loop_stack):
     loop, gateway, store, portfolio, *_ = loop_stack
     # Broker reports a position we know nothing about.
     gateway.set_position(
-        BrokerPosition(instrument=AAPL, quantity=Decimal("500"), average_cost=Decimal("90"))
+        BrokerPosition(instrument=AAPL, quantity=Decimal(500), average_cost=Decimal(90))
     )
     assert await loop.reconcile() is False
     assert not loop.can_trade
@@ -510,7 +510,7 @@ async def test_dirty_reconciliation_keeps_trading_halted(loop_stack):
 async def test_reconciliation_never_places_orders(loop_stack):
     loop, gateway, store, portfolio, *_ = loop_stack
     gateway.set_position(
-        BrokerPosition(instrument=AAPL, quantity=Decimal("500"), average_cost=Decimal("90"))
+        BrokerPosition(instrument=AAPL, quantity=Decimal(500), average_cost=Decimal(90))
     )
     await loop.reconcile()
     assert store.all_orders() == []
@@ -585,7 +585,7 @@ async def test_daily_loss_breach_trips_kill_switch(loop_stack):
     loop, gateway, store, portfolio, kill_switch, *_ = loop_stack
     await loop.reconcile()
     portfolio.update_account(
-        AccountState(equity=Decimal("97000"), buying_power=Decimal("100000"))
+        AccountState(equity=Decimal(97000), buying_power=Decimal(100000))
     )
     await loop.run_cycle()
     assert kill_switch.is_active

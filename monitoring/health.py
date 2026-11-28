@@ -28,7 +28,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Awaitable, Callable
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 from enum import StrEnum
 
@@ -58,7 +58,7 @@ class CheckResult(BaseModel):
     severity: Severity = Severity.DEGRADED
     detail: str = ""
     latency_ms: float = 0.0
-    checked_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    checked_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
     @property
     def is_ok(self) -> bool:
@@ -71,7 +71,7 @@ class CheckResult(BaseModel):
 
 class HealthReport(BaseModel):
     checks: list[CheckResult] = Field(default_factory=list)
-    generated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    generated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
     @property
     def status(self) -> HealthStatus:
@@ -130,7 +130,7 @@ class HealthMonitor:
         return report
 
     async def _run_one(self, name: str, fn: CheckFn, severity: Severity) -> CheckResult:
-        started = datetime.now(timezone.utc)
+        started = datetime.now(UTC)
         try:
             result = fn()
             if asyncio.iscoroutine(result):
@@ -151,7 +151,7 @@ class HealthMonitor:
                 detail=f"Check raised: {exc}",
             )
 
-        latency = (datetime.now(timezone.utc) - started).total_seconds() * 1000
+        latency = (datetime.now(UTC) - started).total_seconds() * 1000
         result.name = name
         result.severity = severity
         result.latency_ms = latency
@@ -225,10 +225,10 @@ def portfolio_check(portfolio: object) -> CheckFn:
         account = getattr(portfolio, "account", None)
         if account is None:
             return unhealthy("No account state")
-        equity = getattr(account, "equity", Decimal("0"))
+        equity = getattr(account, "equity", Decimal(0))
         if equity <= 0:
             return unhealthy(f"Account equity is {equity}")
-        age = (datetime.now(timezone.utc) - account.updated_at).total_seconds()
+        age = (datetime.now(UTC) - account.updated_at).total_seconds()
         if age > 300:
             return degraded(f"Account state {age:.0f}s old")
         return ok(f"equity={equity}")
@@ -252,7 +252,7 @@ def loop_liveness_check(stats: object, *, max_cycle_gap_seconds: float = 60.0) -
         last = getattr(stats, "last_cycle_at", None)
         if last is None:
             return degraded("Loop has not completed a cycle yet")
-        gap = (datetime.now(timezone.utc) - last).total_seconds()
+        gap = (datetime.now(UTC) - last).total_seconds()
         if gap > max_cycle_gap_seconds:
             return unhealthy(f"No cycle for {gap:.0f}s")
         return ok(f"last cycle {gap:.1f}s ago")

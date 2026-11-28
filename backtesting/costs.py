@@ -43,13 +43,13 @@ class CostModel(BaseModel):
     # Commission
     commission_per_share: Decimal = Decimal("0.005")
     min_commission: Decimal = Decimal("1.00")
-    commission_pct: Decimal = Decimal("0")
+    commission_pct: Decimal = Decimal(0)
 
     # Spread: if the data has no bid/ask, assume this fraction of price.
-    assumed_spread_bps: Decimal = Decimal("2")
+    assumed_spread_bps: Decimal = Decimal(2)
 
     # Slippage
-    fixed_slippage_bps: Decimal = Decimal("1")
+    fixed_slippage_bps: Decimal = Decimal(1)
     impact_coefficient: Decimal = Decimal("0.1")
     max_participation: Decimal = Field(default=Decimal("0.1"), gt=0, le=1)
 
@@ -64,15 +64,15 @@ class CostModel(BaseModel):
     def half_spread(self, price: Decimal, bid: Decimal | None, ask: Decimal | None) -> Decimal:
         if bid is not None and ask is not None and ask > bid > 0:
             return (ask - bid) / 2
-        return price * self.assumed_spread_bps / Decimal("10000")
+        return price * self.assumed_spread_bps / Decimal(10000)
 
     def slippage(
         self, price: Decimal, quantity: Decimal, bar_volume: Decimal | None
     ) -> Decimal:
         """Fixed cost plus a market-impact term that grows with the
         fraction of the bar's volume we are demanding."""
-        fixed = price * self.fixed_slippage_bps / Decimal("10000")
-        impact = Decimal("0")
+        fixed = price * self.fixed_slippage_bps / Decimal(10000)
+        impact = Decimal(0)
         if bar_volume and bar_volume > 0:
             participation = quantity / bar_volume
             impact = price * self.impact_coefficient * participation
@@ -106,11 +106,11 @@ class CostModel(BaseModel):
 
 
 ZERO_COST_MODEL = CostModel(
-    commission_per_share=Decimal("0"),
-    min_commission=Decimal("0"),
-    assumed_spread_bps=Decimal("0"),
-    fixed_slippage_bps=Decimal("0"),
-    impact_coefficient=Decimal("0"),
+    commission_per_share=Decimal(0),
+    min_commission=Decimal(0),
+    assumed_spread_bps=Decimal(0),
+    fixed_slippage_bps=Decimal(0),
+    impact_coefficient=Decimal(0),
 )
 """Explicitly frictionless. Provided ONLY for isolating logic in unit
 tests. Results from this model are not a backtest of anything tradeable."""

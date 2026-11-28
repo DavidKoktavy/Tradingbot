@@ -32,7 +32,6 @@ from __future__ import annotations
 import argparse
 import asyncio
 import sys
-from datetime import datetime, timezone
 from decimal import Decimal
 
 # Ports IBKR documents as paper-trading ports. Order placement is refused
@@ -175,7 +174,7 @@ async def run(args: argparse.Namespace) -> int:
             if snapshot is None:
                 results.fail(
                     "snapshot",
-                    f"no data after retrying with delayed data either \u2014 check that "
+                    "no data after retrying with delayed data either \u2014 check that "
                     "TWS is showing a quote for this symbol at all, and that the "
                     "market is open",
                 )
@@ -218,7 +217,7 @@ async def run(args: argparse.Namespace) -> int:
         try:
             from broker.order_manager import IBKROrderGateway
 
-            gateway = IBKROrderGateway(client._ib)  # noqa: SLF001
+            gateway = IBKROrderGateway(client._ib)
             positions = await gateway.positions()
             results.ok("positions", f"{len(positions)} reported by broker")
             orders = await gateway.open_orders()
@@ -283,7 +282,7 @@ async def _test_order_roundtrip(client, instrument, args, results: Results) -> N
     intent = OrderIntent(
         instrument=instrument,
         side=OrderSide.BUY,
-        quantity=Decimal("1"),
+        quantity=Decimal(1),
         order_type=OrderType.LIMIT,
         limit_price=limit,
         source="smoke_test",
@@ -291,11 +290,11 @@ async def _test_order_roundtrip(client, instrument, args, results: Results) -> N
     order = validator.build_order(
         intent,
         RiskAssessment(
-            approved=True, approved_quantity=Decimal("1"), requested_quantity=Decimal("1")
+            approved=True, approved_quantity=Decimal(1), requested_quantity=Decimal(1)
         ),
     )
 
-    gateway = IBKROrderGateway(client._ib)  # noqa: SLF001
+    gateway = IBKROrderGateway(client._ib)
     manager = OrderManager(gateway, store, ModeGate(TradingMode.PAPER))
 
     try:

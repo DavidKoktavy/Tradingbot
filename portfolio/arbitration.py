@@ -34,12 +34,10 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass, field
-from decimal import Decimal
 from enum import StrEnum
 
 import structlog
 
-from data.models import Instrument
 from execution.execution_models import OrderIntent, OrderSide
 from portfolio.positions import Position
 from strategies.base import Signal, SignalDirection

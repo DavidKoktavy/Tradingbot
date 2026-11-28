@@ -47,7 +47,8 @@ from enum import StrEnum
 import structlog
 from pydantic import BaseModel, Field, field_validator
 
-from ai.macro_context import MacroFactor, format_for_prompt as format_macro_for_prompt
+from ai.macro_context import MacroFactor
+from ai.macro_context import format_for_prompt as format_macro_for_prompt
 from ai.performance_analyzer import PerformanceReport
 from ai.providers import AIProvider, AIProviderError, AIRequest
 from ai.schemas import parse_ai_json
@@ -171,13 +172,13 @@ class ReflectionResult(BaseModel):
     @classmethod
     def reject(
         cls, reason: ReflectionRejectionReason, detail: str = "", raw: str = ""
-    ) -> "ReflectionResult":
+    ) -> ReflectionResult:
         return cls(accepted=False, reason=reason, detail=detail, raw_response=raw[:4000])
 
     @classmethod
     def accept(
         cls, hypotheses: list[ReflectionHypothesis], raw: str = ""
-    ) -> "ReflectionResult":
+    ) -> ReflectionResult:
         return cls(accepted=True, hypotheses=hypotheses, raw_response=raw[:4000])
 
 
@@ -213,7 +214,7 @@ class ReflectionEngine:
         except AIProviderError as exc:
             log.warning("reflection.provider_failed", error=str(exc))
             return ReflectionResult.reject(ReflectionRejectionReason.PROVIDER_ERROR, str(exc))
-        except Exception as exc:  # noqa: BLE001 — never let a reflection fault propagate
+        except Exception as exc:
             log.exception("reflection.unexpected_error", error=str(exc))
             return ReflectionResult.reject(ReflectionRejectionReason.PROVIDER_ERROR, str(exc))
 

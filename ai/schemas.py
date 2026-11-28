@@ -33,7 +33,7 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 from enum import StrEnum
 
@@ -102,7 +102,7 @@ class AIDecision(BaseModel):
         return v
 
     @model_validator(mode="after")
-    def _directional_coherence(self) -> "AIDecision":
+    def _directional_coherence(self) -> AIDecision:
         """A BUY whose stop sits above its target is incoherent. Rather
         than silently repairing it, reject: incoherent output means the
         model's reasoning is unreliable for this decision."""
@@ -165,16 +165,16 @@ class AIDecisionResult(BaseModel):
     detail: str = ""
     raw_response: str = ""
     latency_ms: float = 0.0
-    evaluated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    evaluated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
     @classmethod
     def reject(
         cls, reason: AIRejectionReason, detail: str = "", raw: str = ""
-    ) -> "AIDecisionResult":
+    ) -> AIDecisionResult:
         return cls(accepted=False, reason=reason, detail=detail, raw_response=raw[:4000])
 
     @classmethod
-    def accept(cls, decision: AIDecision, raw: str = "", latency_ms: float = 0.0) -> "AIDecisionResult":
+    def accept(cls, decision: AIDecision, raw: str = "", latency_ms: float = 0.0) -> AIDecisionResult:
         return cls(
             accepted=True, decision=decision, raw_response=raw[:4000], latency_ms=latency_ms
         )

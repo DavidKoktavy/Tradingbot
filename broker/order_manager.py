@@ -51,7 +51,6 @@ from execution.execution_models import (
     OrderSide,
     OrderState,
     OrderType,
-    TimeInForce,
 )
 from execution.order_store import OrderStore
 
@@ -91,7 +90,8 @@ class IBLike(Protocol):
 
 def _to_ib_order(order: Order) -> Any:
     """Translate our normalised order into an ib_async order object."""
-    from ib_async import LimitOrder, MarketOrder, Order as IBOrder, StopOrder
+    from ib_async import LimitOrder, MarketOrder, StopOrder
+    from ib_async import Order as IBOrder
 
     intent = order.intent
     action = "BUY" if intent.side is OrderSide.BUY else "SELL"
@@ -405,7 +405,7 @@ class OrderManager:
 
         try:
             broker_id = await self._gateway.place(order)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             order.transition_to(OrderState.ERROR, error_message=str(exc))
             log.error(
                 "order.submission_failed",

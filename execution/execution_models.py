@@ -29,7 +29,7 @@ Design decisions:
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 from enum import StrEnum
 
@@ -158,7 +158,7 @@ class OrderIntent(BaseModel):
     model_config = {"frozen": True}
 
     intent_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
     instrument: Instrument
     side: OrderSide
@@ -183,7 +183,7 @@ class OrderIntent(BaseModel):
     signal_id: str | None = None
 
     @model_validator(mode="after")
-    def _prices_match_order_type(self) -> "OrderIntent":
+    def _prices_match_order_type(self) -> OrderIntent:
         if self.order_type in (OrderType.LIMIT, OrderType.STOP_LIMIT) and self.limit_price is None:
             raise ValueError(f"{self.order_type} requires limit_price")
         if self.order_type in (OrderType.STOP, OrderType.STOP_LIMIT) and self.stop_price is None:
@@ -228,7 +228,7 @@ class Fill(BaseModel):
     timestamp: datetime
     quantity: Decimal = Field(gt=0)
     price: Decimal = Field(gt=0)
-    commission: Decimal = Decimal("0")
+    commission: Decimal = Decimal(0)
 
 
 class Order(BaseModel):
@@ -240,12 +240,12 @@ class Order(BaseModel):
     state: OrderState = OrderState.CREATED
     broker_order_id: str | None = None
 
-    filled_quantity: Decimal = Decimal("0")
+    filled_quantity: Decimal = Decimal(0)
     average_fill_price: Decimal | None = None
     fills: list[Fill] = Field(default_factory=list)
 
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     state_history: list[tuple[OrderState, datetime]] = Field(default_factory=list)
     error_message: str | None = None
 
@@ -275,7 +275,7 @@ class Order(BaseModel):
             )
         self.state_history.append((self.state, self.updated_at))
         self.state = new_state
-        self.updated_at = datetime.now(timezone.utc)
+        self.updated_at = datetime.now(UTC)
         if error_message is not None:
             self.error_message = error_message
 
@@ -294,7 +294,7 @@ class Order(BaseModel):
             )
 
         # Volume-weighted average price across all fills.
-        prior_notional = (self.average_fill_price or Decimal("0")) * self.filled_quantity
+        prior_notional = (self.average_fill_price or Decimal(0)) * self.filled_quantity
         self.average_fill_price = (prior_notional + fill.price * fill.quantity) / new_filled
         self.filled_quantity = new_filled
         self.fills.append(fill)

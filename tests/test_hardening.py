@@ -1,7 +1,7 @@
 """Phase 10 tests: logging, audit trail, persistence, container, CLI."""
 
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -34,7 +34,7 @@ def make_order(quantity: str = "100") -> Order:
         instrument=AAPL,
         side=OrderSide.BUY,
         quantity=Decimal(quantity),
-        stop_loss=Decimal("95"),
+        stop_loss=Decimal(95),
         source="momentum",
         strategy="momentum",
     )
@@ -204,15 +204,15 @@ def test_explain_produces_full_narrative():
 def test_slippage_sign_normalised_by_side():
     # Buying above expectation is adverse.
     assert compute_slippage_bps(
-        expected_price=Decimal("100"), fill_price=Decimal("100.10"), side="BUY"
+        expected_price=Decimal(100), fill_price=Decimal("100.10"), side="BUY"
     ) == pytest.approx(10.0)
     # Selling below expectation is equally adverse -> positive.
     assert compute_slippage_bps(
-        expected_price=Decimal("100"), fill_price=Decimal("99.90"), side="SELL"
+        expected_price=Decimal(100), fill_price=Decimal("99.90"), side="SELL"
     ) == pytest.approx(10.0)
     # Price improvement is negative.
     assert compute_slippage_bps(
-        expected_price=Decimal("100"), fill_price=Decimal("99.90"), side="BUY"
+        expected_price=Decimal(100), fill_price=Decimal("99.90"), side="BUY"
     ) == pytest.approx(-10.0)
 
 
@@ -246,7 +246,7 @@ def test_save_and_load_order(repo):
     row = repo.get_order(order.order_id)
     assert row is not None
     assert row.symbol == "AAPL"
-    assert Decimal(str(row.quantity)) == Decimal("100")
+    assert Decimal(str(row.quantity)) == Decimal(100)
     assert row.trading_mode == "PAPER"
 
 
@@ -279,10 +279,10 @@ def test_fills_are_idempotent(repo):
     fill = Fill(
         fill_id="f1",
         order_id=order.order_id,
-        timestamp=datetime.now(timezone.utc),
-        quantity=Decimal("100"),
+        timestamp=datetime.now(UTC),
+        quantity=Decimal(100),
         price=Decimal("100.50"),
-        commission=Decimal("1"),
+        commission=Decimal(1),
     )
     repo.save_fill(fill)
     repo.save_fill(fill)  # same id
@@ -296,8 +296,8 @@ def test_decimal_precision_preserved(repo):
     fill = Fill(
         fill_id="f-precise",
         order_id=order.order_id,
-        timestamp=datetime.now(timezone.utc),
-        quantity=Decimal("100"),
+        timestamp=datetime.now(UTC),
+        quantity=Decimal(100),
         price=Decimal("123.45678901"),
         commission=Decimal("0.00000001"),
     )
@@ -308,14 +308,14 @@ def test_decimal_precision_preserved(repo):
 
 def test_position_upsert(repo):
     position = Position(
-        instrument=AAPL, quantity=Decimal("100"), average_cost=Decimal("50")
+        instrument=AAPL, quantity=Decimal(100), average_cost=Decimal(50)
     )
     repo.save_position(position)
-    position.quantity = Decimal("150")
+    position.quantity = Decimal(150)
     repo.save_position(position)
     rows = repo.load_positions()
     assert len(rows) == 1
-    assert Decimal(str(rows[0].quantity)) == Decimal("150")
+    assert Decimal(str(rows[0].quantity)) == Decimal(150)
 
 
 def test_decision_persistence_and_query(repo):
@@ -518,7 +518,7 @@ def test_backtest_command_with_csv(tmp_path, capsys):
     for i in range(120):
         cycle = (i // 30) % 2
         price = max(5.0, price + (0.9 if cycle == 0 else -0.7))
-        ts = (datetime(2024, 1, 2, tzinfo=timezone.utc) + timedelta(days=i)).isoformat()
+        ts = (datetime(2024, 1, 2, tzinfo=UTC) + timedelta(days=i)).isoformat()
         rows.append(f"{ts},{price},{price*1.01},{price*0.99},{price},100000")
     csv_file.write_text("\n".join(rows))
 

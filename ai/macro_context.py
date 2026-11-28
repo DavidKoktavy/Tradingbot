@@ -43,7 +43,7 @@ Design decisions:
 from __future__ import annotations
 
 import json
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from enum import StrEnum
 from pathlib import Path
 
@@ -87,7 +87,7 @@ class MacroFactor(BaseModel):
     # the AI as context and is not consumed by any risk calculation.
     confidence: float = Field(ge=0.0, le=1.0, default=0.5)
     source: str = Field(default="", max_length=MAX_TEXT_CHARS)
-    as_of: date = Field(default_factory=lambda: datetime.now(timezone.utc).date())
+    as_of: date = Field(default_factory=lambda: datetime.now(UTC).date())
     expires_at: date
 
     @field_validator("affected_sectors", "affected_symbols")
@@ -106,7 +106,7 @@ class MacroFactor(BaseModel):
         return v
 
     def is_active(self, *, as_of: date | None = None) -> bool:
-        today = as_of or datetime.now(timezone.utc).date()
+        today = as_of or datetime.now(UTC).date()
         return today < self.expires_at
 
     def applies_to(self, symbol: str, sector: str | None = None) -> bool:
@@ -165,7 +165,7 @@ class MacroContextRegistry:
         path.write_text(json.dumps(payload, indent=2, default=str))
 
     @classmethod
-    def load(cls, path: Path | str) -> "MacroContextRegistry":
+    def load(cls, path: Path | str) -> MacroContextRegistry:
         path = Path(path)
         if not path.exists():
             return cls()

@@ -7,7 +7,7 @@ control still binds.
 """
 
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -28,7 +28,7 @@ AAPL = Instrument(symbol="AAPL")
 def snap(mid: float = 100.0, age: float = 0.0) -> MarketSnapshot:
     return MarketSnapshot(
         instrument=AAPL,
-        timestamp=datetime.now(timezone.utc) - timedelta(seconds=age),
+        timestamp=datetime.now(UTC) - timedelta(seconds=age),
         bid=mid - 0.05,
         ask=mid + 0.05,
         last=mid,
@@ -57,7 +57,7 @@ def stack():
     portfolio = PortfolioManager()
     portfolio.update_account(
         AccountState(
-            equity=Decimal("100000"), cash=Decimal("100000"), buying_power=Decimal("200000")
+            equity=Decimal(100000), cash=Decimal(100000), buying_power=Decimal(200000)
         )
     )
     kill_switch = KillSwitch()
@@ -81,7 +81,7 @@ async def run_ai(stack, response: str, *, snapshot=None):
     if not result.accepted:
         return result, None, None
     intent = AIDecisionEngine.to_order_intent(
-        result.decision, instrument=AAPL, snapshot=snapshot, equity=Decimal("100000")
+        result.decision, instrument=AAPL, snapshot=snapshot, equity=Decimal(100000)
     )
     if intent is None:
         return result, None, None
@@ -135,15 +135,15 @@ async def test_ai_position_is_sized_by_risk_engine_not_by_ai(stack):
 
     # Nominal request of 1000 shares (10% of a notional $1m).
     intent = AIDecisionEngine.to_order_intent(
-        result.decision, instrument=AAPL, snapshot=snapshot, equity=Decimal("1000000")
+        result.decision, instrument=AAPL, snapshot=snapshot, equity=Decimal(1000000)
     )
-    assert intent.quantity == Decimal("1000")
+    assert intent.quantity == Decimal(1000)
 
     # Actual account equity is $100k: 0.5% risk = $500, stop distance 4
     # -> 125 shares, capped by max_position_size to 100.
     assessment = risk.evaluate(intent, snapshot=snapshot, prices={})
     assert assessment.approved
-    assert assessment.approved_quantity == Decimal("100")
+    assert assessment.approved_quantity == Decimal(100)
     assert assessment.approved_quantity < intent.quantity
     assert assessment.was_reduced
 
@@ -158,7 +158,7 @@ async def test_stale_data_blocks_ai_decision(stack):
 async def test_daily_loss_limit_blocks_ai_decision(stack):
     risk, validator, store, kill_switch, halt, portfolio = stack
     portfolio.update_account(
-        AccountState(equity=Decimal("97000"), buying_power=Decimal("100000"))
+        AccountState(equity=Decimal(97000), buying_power=Decimal(100000))
     )
     _, _, assessment = await run_ai(stack, ai_response())
     assert not assessment.approved
@@ -176,7 +176,6 @@ async def test_ai_failure_produces_no_order(stack):
 
 async def test_ai_intent_is_indistinguishable_from_strategy_intent(stack):
     """Apart from provenance, the risk engine sees an ordinary intent."""
-    from strategies.base import Strategy
 
     _, intent, _ = await run_ai(stack, ai_response())
     fields = set(intent.model_dump())
@@ -214,7 +213,7 @@ async def test_ai_cannot_exceed_gross_exposure(stack):
     engine = AIDecisionEngine(ScriptedProvider([ai_response()]), allowed_symbols={"AAPL"})
     result = await engine.decide(instrument=AAPL, snapshot=snap())
     intent = AIDecisionEngine.to_order_intent(
-        result.decision, instrument=AAPL, snapshot=snap(), equity=Decimal("100000")
+        result.decision, instrument=AAPL, snapshot=snap(), equity=Decimal(100000)
     )
     assessment = tight.evaluate(intent, snapshot=snap(), prices={})
     assert not assessment.approved

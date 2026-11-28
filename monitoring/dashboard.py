@@ -28,7 +28,7 @@ Design decisions:
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 
@@ -293,12 +293,12 @@ class DashboardState:
                 }
                 for a in self.alerts.recent(limit)
             ]
-        except Exception as exc:  # noqa: BLE001
+        except Exception:  # noqa: BLE001
             return []
 
     def full_snapshot(self) -> dict[str, Any]:
         return {
-            "generated_at": datetime.now(timezone.utc).isoformat(),
+            "generated_at": datetime.now(UTC).isoformat(),
             "mode": self.mode_view(),
             "account": self.account_view(),
             "positions": self.positions_view(),

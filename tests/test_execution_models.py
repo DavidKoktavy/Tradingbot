@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 
 import pytest
@@ -27,7 +27,7 @@ def intent(instrument):
     return OrderIntent(
         instrument=instrument,
         side=OrderSide.BUY,
-        quantity=Decimal("100"),
+        quantity=Decimal(100),
         order_type=OrderType.MARKET,
         source="momentum",
         strategy="momentum",
@@ -38,7 +38,7 @@ def _fill(order_id: str, qty: str, price: str, n: int = 1) -> Fill:
     return Fill(
         fill_id=f"f{n}",
         order_id=order_id,
-        timestamp=datetime.now(timezone.utc),
+        timestamp=datetime.now(UTC),
         quantity=Decimal(qty),
         price=Decimal(price),
     )
@@ -52,7 +52,7 @@ def test_limit_order_requires_limit_price(instrument):
         OrderIntent(
             instrument=instrument,
             side=OrderSide.BUY,
-            quantity=Decimal("10"),
+            quantity=Decimal(10),
             order_type=OrderType.LIMIT,
         )
 
@@ -62,9 +62,9 @@ def test_market_order_rejects_limit_price(instrument):
         OrderIntent(
             instrument=instrument,
             side=OrderSide.BUY,
-            quantity=Decimal("10"),
+            quantity=Decimal(10),
             order_type=OrderType.MARKET,
-            limit_price=Decimal("100"),
+            limit_price=Decimal(100),
         )
 
 
@@ -73,29 +73,29 @@ def test_stop_limit_requires_both_prices(instrument):
         OrderIntent(
             instrument=instrument,
             side=OrderSide.BUY,
-            quantity=Decimal("10"),
+            quantity=Decimal(10),
             order_type=OrderType.STOP_LIMIT,
-            limit_price=Decimal("100"),
+            limit_price=Decimal(100),
         )
     ok = OrderIntent(
         instrument=instrument,
         side=OrderSide.BUY,
-        quantity=Decimal("10"),
+        quantity=Decimal(10),
         order_type=OrderType.STOP_LIMIT,
-        limit_price=Decimal("100"),
-        stop_price=Decimal("99"),
+        limit_price=Decimal(100),
+        stop_price=Decimal(99),
     )
-    assert ok.stop_price == Decimal("99")
+    assert ok.stop_price == Decimal(99)
 
 
 def test_negative_quantity_rejected(instrument):
     with pytest.raises(ValidationError):
-        OrderIntent(instrument=instrument, side=OrderSide.BUY, quantity=Decimal("-5"))
+        OrderIntent(instrument=instrument, side=OrderSide.BUY, quantity=Decimal(-5))
 
 
 def test_intent_is_immutable(intent):
     with pytest.raises(ValidationError):
-        intent.quantity = Decimal("999")
+        intent.quantity = Decimal(999)
 
 
 # ---- state machine ------------------------------------------------------
@@ -145,12 +145,12 @@ def test_partial_then_complete_fill(intent):
 
     order.apply_fill(_fill(order.order_id, "40", "100.00", 1))
     assert order.state is OrderState.PARTIALLY_FILLED
-    assert order.filled_quantity == Decimal("40")
-    assert order.remaining_quantity == Decimal("60")
+    assert order.filled_quantity == Decimal(40)
+    assert order.remaining_quantity == Decimal(60)
 
     order.apply_fill(_fill(order.order_id, "60", "101.00", 2))
     assert order.state is OrderState.FILLED
-    assert order.remaining_quantity == Decimal("0")
+    assert order.remaining_quantity == Decimal(0)
     # VWAP: (40*100 + 60*101) / 100 = 100.6
     assert order.average_fill_price == Decimal("100.6")
 

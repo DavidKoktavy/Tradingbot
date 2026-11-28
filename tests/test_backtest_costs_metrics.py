@@ -13,34 +13,33 @@ from backtesting.metrics import (
 )
 from execution.execution_models import OrderSide
 
-
 # ---- cost model ----------------------------------------------------------
 
 
 def test_buy_fills_above_reference():
     costs = CostModel()
     price = costs.fill_price(
-        reference_price=Decimal("100"), side=OrderSide.BUY, quantity=Decimal("100")
+        reference_price=Decimal(100), side=OrderSide.BUY, quantity=Decimal(100)
     )
-    assert price > Decimal("100")
+    assert price > Decimal(100)
 
 
 def test_sell_fills_below_reference():
     costs = CostModel()
     price = costs.fill_price(
-        reference_price=Decimal("100"), side=OrderSide.SELL, quantity=Decimal("100")
+        reference_price=Decimal(100), side=OrderSide.SELL, quantity=Decimal(100)
     )
-    assert price < Decimal("100")
+    assert price < Decimal(100)
 
 
 def test_costs_are_adverse_in_both_directions():
     """A round trip at an unchanged price must lose money."""
     costs = CostModel()
     buy = costs.fill_price(
-        reference_price=Decimal("100"), side=OrderSide.BUY, quantity=Decimal("100")
+        reference_price=Decimal(100), side=OrderSide.BUY, quantity=Decimal(100)
     )
     sell = costs.fill_price(
-        reference_price=Decimal("100"), side=OrderSide.SELL, quantity=Decimal("100")
+        reference_price=Decimal(100), side=OrderSide.SELL, quantity=Decimal(100)
     )
     assert sell < buy
 
@@ -48,43 +47,43 @@ def test_costs_are_adverse_in_both_directions():
 def test_larger_orders_pay_more_impact():
     costs = CostModel()
     small = costs.fill_price(
-        reference_price=Decimal("100"),
+        reference_price=Decimal(100),
         side=OrderSide.BUY,
-        quantity=Decimal("10"),
-        bar_volume=Decimal("10000"),
+        quantity=Decimal(10),
+        bar_volume=Decimal(10000),
     )
     large = costs.fill_price(
-        reference_price=Decimal("100"),
+        reference_price=Decimal(100),
         side=OrderSide.BUY,
-        quantity=Decimal("5000"),
-        bar_volume=Decimal("10000"),
+        quantity=Decimal(5000),
+        bar_volume=Decimal(10000),
     )
     assert large > small
 
 
 def test_commission_respects_minimum():
     costs = CostModel(commission_per_share=Decimal("0.005"), min_commission=Decimal("1.00"))
-    assert costs.commission(Decimal("10"), Decimal("100")) == Decimal("1.00")
-    assert costs.commission(Decimal("1000"), Decimal("100")) == Decimal("5.00")
+    assert costs.commission(Decimal(10), Decimal(100)) == Decimal("1.00")
+    assert costs.commission(Decimal(1000), Decimal(100)) == Decimal("5.00")
 
 
 def test_participation_cap():
     costs = CostModel(max_participation=Decimal("0.1"))
-    assert costs.max_fillable(Decimal("10000")) == Decimal("1000")
+    assert costs.max_fillable(Decimal(10000)) == Decimal(1000)
     assert costs.max_fillable(None) is None
 
 
 def test_zero_cost_model_is_frictionless():
     price = ZERO_COST_MODEL.fill_price(
-        reference_price=Decimal("100"), side=OrderSide.BUY, quantity=Decimal("100")
+        reference_price=Decimal(100), side=OrderSide.BUY, quantity=Decimal(100)
     )
-    assert price == Decimal("100")
+    assert price == Decimal(100)
 
 
 def test_explicit_spread_used_when_available():
     costs = CostModel()
-    half = costs.half_spread(Decimal("100"), Decimal("99"), Decimal("101"))
-    assert half == Decimal("1")
+    half = costs.half_spread(Decimal(100), Decimal(99), Decimal(101))
+    assert half == Decimal(1)
 
 
 # ---- metrics -------------------------------------------------------------
@@ -139,9 +138,9 @@ def _trade(pnl: str, commission: str = "1") -> TradeRecord:
         entry_time="2026-01-01T00:00:00",
         exit_time="2026-01-02T00:00:00",
         side="BUY",
-        quantity=Decimal("100"),
-        entry_price=Decimal("100"),
-        exit_price=Decimal("101"),
+        quantity=Decimal(100),
+        entry_price=Decimal(100),
+        exit_price=Decimal(101),
         gross_pnl=Decimal(pnl),
         commission=Decimal(commission),
         net_pnl=Decimal(pnl),

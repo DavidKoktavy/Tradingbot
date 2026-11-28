@@ -2,7 +2,7 @@
 guarantee that this is read-only context, never new authority."""
 
 import json
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -242,7 +242,7 @@ async def test_decision_engine_prompt_includes_macro_context():
     provider = ScriptedProvider([response])
     engine = AIDecisionEngine(provider, allowed_symbols={"CORN"})
     snap = MarketSnapshot(
-        instrument=CORN, timestamp=datetime.now(timezone.utc), bid=4.99, ask=5.01, last=5.0
+        instrument=CORN, timestamp=datetime.now(UTC), bid=4.99, ask=5.01, last=5.0
     )
     await engine.decide(instrument=CORN, snapshot=snap, macro_factors=[factor()])
     prompt = provider.requests[0].user_prompt
@@ -263,7 +263,7 @@ async def test_macro_context_does_not_alter_output_schema():
     provider = ScriptedProvider([response])
     engine = AIDecisionEngine(provider, allowed_symbols={"CORN"})
     snap = MarketSnapshot(
-        instrument=CORN, timestamp=datetime.now(timezone.utc), bid=4.99, ask=5.01, last=5.0
+        instrument=CORN, timestamp=datetime.now(UTC), bid=4.99, ask=5.01, last=5.0
     )
     result = await engine.decide(instrument=CORN, snapshot=snap, macro_factors=[factor()])
     assert result.accepted
@@ -284,7 +284,7 @@ async def test_decision_engine_works_identically_without_macro_context():
     provider = ScriptedProvider([response])
     engine = AIDecisionEngine(provider, allowed_symbols={"CORN"})
     snap = MarketSnapshot(
-        instrument=CORN, timestamp=datetime.now(timezone.utc), bid=4.99, ask=5.01, last=5.0
+        instrument=CORN, timestamp=datetime.now(UTC), bid=4.99, ask=5.01, last=5.0
     )
     result = await engine.decide(instrument=CORN, snapshot=snap)
     assert result.accepted
@@ -296,9 +296,9 @@ async def test_reflection_engine_prompt_includes_macro_context():
         TradeRecord(
             instrument="CORN", strategy="momentum",
             entry_time="2026-01-01T00:00:00", exit_time="2026-01-02T00:00:00",
-            side="BUY", quantity=Decimal("100"), entry_price=Decimal("5"),
-            exit_price=Decimal("4.8"), gross_pnl=Decimal("-20"), commission=Decimal("1"),
-            net_pnl=Decimal("-20"), bars_held=5,
+            side="BUY", quantity=Decimal(100), entry_price=Decimal(5),
+            exit_price=Decimal("4.8"), gross_pnl=Decimal(-20), commission=Decimal(1),
+            net_pnl=Decimal(-20), bars_held=5,
         )
     ]
     report = PerformanceAnalyzer().analyze(trades)
@@ -316,9 +316,9 @@ async def test_reflection_schema_unaffected_by_macro_context():
         TradeRecord(
             instrument="CORN", strategy="momentum",
             entry_time="2026-01-01T00:00:00", exit_time="2026-01-02T00:00:00",
-            side="BUY", quantity=Decimal("100"), entry_price=Decimal("5"),
-            exit_price=Decimal("4.8"), gross_pnl=Decimal("-20"), commission=Decimal("1"),
-            net_pnl=Decimal("-20"), bars_held=5,
+            side="BUY", quantity=Decimal(100), entry_price=Decimal(5),
+            exit_price=Decimal("4.8"), gross_pnl=Decimal(-20), commission=Decimal(1),
+            net_pnl=Decimal(-20), bars_held=5,
         )
     ]
     report = PerformanceAnalyzer().analyze(trades)
@@ -358,7 +358,7 @@ async def test_ai_cannot_smuggle_macro_field_into_decision():
     provider = ScriptedProvider([response])
     engine = AIDecisionEngine(provider, allowed_symbols={"CORN"})
     snap = MarketSnapshot(
-        instrument=CORN, timestamp=datetime.now(timezone.utc), bid=4.99, ask=5.01, last=5.0
+        instrument=CORN, timestamp=datetime.now(UTC), bid=4.99, ask=5.01, last=5.0
     )
     result = await engine.decide(instrument=CORN, snapshot=snap, macro_factors=[factor()])
     assert not result.accepted

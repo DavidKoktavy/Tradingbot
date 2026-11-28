@@ -72,8 +72,8 @@ def test_paper_mode_feed_uses_configured_bar_size_and_history():
         loop_args(bar_size="5 mins", history_duration="5 D"),
         ibkr_client=FakeClient(),
     )
-    assert feed._bar_size == "5 mins"  # noqa: SLF001
-    assert feed._history_duration == "5 D"  # noqa: SLF001
+    assert feed._bar_size == "5 mins"
+    assert feed._history_duration == "5 D"
 
 
 # ---- simulate mode: regression, must be byte-for-byte unaffected -----------

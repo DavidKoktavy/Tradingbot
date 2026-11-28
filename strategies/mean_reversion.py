@@ -24,7 +24,7 @@ from strategies.base import (
     StrategyContext,
     StrategyParams,
 )
-from strategies.indicators import atr, rsi, zscore
+from strategies.indicators import atr, zscore
 from strategies.registry import register_strategy
 
 

@@ -14,7 +14,7 @@ into these models at the edge (broker/ibkr_client.py). This means:
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import StrEnum
 
 from pydantic import BaseModel, Field, model_validator
@@ -51,7 +51,7 @@ class Bar(BaseModel):
     volume: float = 0.0
 
     @model_validator(mode="after")
-    def _sane_ohlc(self) -> "Bar":
+    def _sane_ohlc(self) -> Bar:
         if not (self.low <= self.open <= self.high and self.low <= self.close <= self.high):
             raise ValueError(
                 f"Inconsistent OHLC bar: O={self.open} H={self.high} "
@@ -80,7 +80,7 @@ class MarketSnapshot(BaseModel):
     bars: list[Bar] = Field(default_factory=list)
 
     @model_validator(mode="after")
-    def _timestamp_is_utc(self) -> "MarketSnapshot":
+    def _timestamp_is_utc(self) -> MarketSnapshot:
         if self.timestamp.tzinfo is None:
             raise ValueError("MarketSnapshot.timestamp must be timezone-aware (UTC)")
         return self
@@ -92,7 +92,7 @@ class MarketSnapshot(BaseModel):
         return self.last
 
     def age_seconds(self, *, now: datetime | None = None) -> float:
-        now = now or datetime.now(timezone.utc)
+        now = now or datetime.now(UTC)
         return (now - self.timestamp).total_seconds()
 
     def is_stale(self, max_age_seconds: float, *, now: datetime | None = None) -> bool:

@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
@@ -57,7 +57,7 @@ async def test_old_snapshot_is_stale(instrument):
     ticker.last = 50.0
     await ticker.updateEvent.emit(ticker)
     aged = svc._latest[key].model_copy(
-        update={"timestamp": datetime.now(timezone.utc) - timedelta(seconds=60)}
+        update={"timestamp": datetime.now(UTC) - timedelta(seconds=60)}
     )
     svc._latest[key] = aged
     assert svc.is_stale(instrument, max_age_seconds=5) is True

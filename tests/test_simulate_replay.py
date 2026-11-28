@@ -1,9 +1,7 @@
 """Tests for `simulate --data`: replaying historical bars through the live
 control loop, autonomously, with real fill draining."""
 
-from datetime import datetime, timedelta, timezone
-
-import pytest
+from datetime import UTC, datetime, timedelta
 
 from app.cli import main
 
@@ -19,7 +17,7 @@ def trending_series(n: int = 400) -> list[float]:
 
 def write_csv(path, closes: list[float]) -> None:
     rows = ["timestamp,open,high,low,close,volume"]
-    base = datetime(2023, 1, 3, tzinfo=timezone.utc)
+    base = datetime(2023, 1, 3, tzinfo=UTC)
     d = base
     for c in closes:
         rows.append(f"{d.isoformat()},{c},{c*1.01},{c*0.99},{c},200000")

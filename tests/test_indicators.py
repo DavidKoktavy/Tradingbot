@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -16,7 +16,7 @@ from strategies.indicators import (
 
 
 def make_bars(closes: list[float]) -> list[Bar]:
-    base = datetime(2026, 1, 5, tzinfo=timezone.utc)
+    base = datetime(2026, 1, 5, tzinfo=UTC)
     bars = []
     for i, c in enumerate(closes):
         bars.append(
@@ -81,9 +81,9 @@ def test_rsi_within_bounds():
 
 def test_true_range_uses_previous_close():
     bars = [
-        Bar(timestamp=datetime(2026, 1, 5, tzinfo=timezone.utc), open=10, high=12, low=9, close=11),
+        Bar(timestamp=datetime(2026, 1, 5, tzinfo=UTC), open=10, high=12, low=9, close=11),
         Bar(
-            timestamp=datetime(2026, 1, 5, 0, 1, tzinfo=timezone.utc),
+            timestamp=datetime(2026, 1, 5, 0, 1, tzinfo=UTC),
             open=14,
             high=15,
             low=14,

@@ -25,7 +25,6 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass, field
 from decimal import Decimal
-from typing import Any
 
 import structlog
 
@@ -143,9 +142,9 @@ class SimulatedBrokerGateway(BrokerOrderGateway):
             period = max(1, int(1 / self.config.partial_fill_probability))
             if self._counter % period == 0:
                 quantity = (quantity * self.config.partial_fill_fraction).quantize(
-                    Decimal("1")
+                    Decimal(1)
                 )
-                quantity = max(quantity, Decimal("1"))
+                quantity = max(quantity, Decimal(1))
 
         price = self.cost_model.fill_price(
             reference_price=Decimal(str(snapshot.mid)),
@@ -182,7 +181,7 @@ class SimulatedBrokerGateway(BrokerOrderGateway):
             self._positions[key] = BrokerPosition(
                 instrument=order.intent.instrument,
                 quantity=new_qty,
-                average_cost=price if new_qty != 0 else Decimal("0"),
+                average_cost=price if new_qty != 0 else Decimal(0),
             )
         return fill
 

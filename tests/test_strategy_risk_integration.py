@@ -5,7 +5,7 @@ Confirms the Phase 5 layer plugs into the Phase 4 gate without any
 shortcut: a strategy's intent is treated exactly like any other.
 """
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -37,7 +37,7 @@ def stack():
     portfolio = PortfolioManager()
     portfolio.update_account(
         AccountState(
-            equity=Decimal("100000"), cash=Decimal("100000"), buying_power=Decimal("200000")
+            equity=Decimal(100000), cash=Decimal(100000), buying_power=Decimal(200000)
         )
     )
     kill_switch = KillSwitch()
@@ -58,8 +58,8 @@ def stack():
     return engine, validator, store, kill_switch, halt, portfolio, strategy
 
 
-def build_context(closes: list[float], equity=Decimal("100000")) -> StrategyContext:
-    base = datetime(2026, 1, 5, tzinfo=timezone.utc)
+def build_context(closes: list[float], equity=Decimal(100000)) -> StrategyContext:
+    base = datetime(2026, 1, 5, tzinfo=UTC)
     bars = [
         Bar(
             timestamp=base + timedelta(minutes=i),
@@ -77,7 +77,7 @@ def build_context(closes: list[float], equity=Decimal("100000")) -> StrategyCont
         bars=bars,
         snapshot=MarketSnapshot(
             instrument=AAPL,
-            timestamp=datetime.now(timezone.utc),
+            timestamp=datetime.now(UTC),
             bid=price - 0.05,
             ask=price + 0.05,
             last=price,
@@ -137,7 +137,7 @@ def test_stale_data_blocks_strategy_output(stack):
     intent = strategy.generate_order_intent(signal, ctx)
 
     stale = ctx.snapshot.model_copy(
-        update={"timestamp": datetime.now(timezone.utc) - timedelta(seconds=120)}
+        update={"timestamp": datetime.now(UTC) - timedelta(seconds=120)}
     )
     assessment = engine.evaluate(intent, snapshot=stale, prices={})
     assert not assessment.approved

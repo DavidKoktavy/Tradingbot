@@ -20,14 +20,14 @@ from __future__ import annotations
 import argparse
 import csv
 import math
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 
 def generate(days: int, start_price: float, seed_shift: float) -> list[dict]:
     rows = []
     price = start_price
-    date = datetime(2023, 1, 3, tzinfo=timezone.utc)
+    date = datetime(2023, 1, 3, tzinfo=UTC)
 
     for i in range(days):
         # A slow wave plus a faster wobble: produces trends that turn,

@@ -35,11 +35,11 @@ from typing import Any
 
 import structlog
 
-from data.models import Bar, Instrument
 from backtesting.costs import CostModel
 from backtesting.engine import BacktestEngine, BacktestResult
 from backtesting.metrics import MetricsResult
 from backtesting.statistics import TrialResult
+from data.models import Bar, Instrument
 from risk.risk_engine import RiskEngineLimits
 from strategies.base import Strategy, StrategyParams
 
@@ -226,7 +226,7 @@ def grid_search(
     cost_model: CostModel | None = None,
     risk_limits: RiskEngineLimits | None = None,
     bar_size: str = "1 day",
-    initial_equity: Decimal = Decimal("100000"),
+    initial_equity: Decimal = Decimal(100000),
     objective: str = "sharpe",
 ) -> tuple[StrategyParams | None, MetricsResult | None, int]:
     """Exhaustive search. Returns (best_params, best_metrics, n_tested).
@@ -261,7 +261,7 @@ def grid_search_with_trials(
     cost_model: CostModel | None = None,
     risk_limits: RiskEngineLimits | None = None,
     bar_size: str = "1 day",
-    initial_equity: Decimal = Decimal("100000"),
+    initial_equity: Decimal = Decimal(100000),
     objective: str = "sharpe",
 ) -> tuple[StrategyParams | None, MetricsResult | None, list[TrialResult], int]:
     """Like `grid_search`, but also returns every scored trial as a list
@@ -343,7 +343,7 @@ def evaluate_out_of_sample(
 
     out_result = _run(
         strategy_cls, best_params, out_bars, instrument, cost_model, risk_limits,
-        bar_size, Decimal("100000"),
+        bar_size, Decimal(100000),
     )
     if out_result is None:
         return None
@@ -393,7 +393,7 @@ def walk_forward(
         if best_params is not None and in_metrics is not None:
             out_result = _run(
                 strategy_cls, best_params, test, instrument, cost_model, risk_limits,
-                bar_size, Decimal("100000"),
+                bar_size, Decimal(100000),
             )
             if out_result is not None:
                 result.windows.append(

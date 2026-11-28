@@ -34,7 +34,6 @@ from data.models import Instrument
 from execution.execution_models import Order, OrderState
 from execution.order_store import OrderStore
 from portfolio.portfolio_manager import PortfolioManager
-from portfolio.positions import Position
 
 log = structlog.get_logger(__name__)
 
@@ -166,8 +165,8 @@ class Reconciler:
                     instrument=key,
                 )
             )
-            local.quantity = Decimal("0")
-            local.average_cost = Decimal("0")
+            local.quantity = Decimal(0)
+            local.average_cost = Decimal(0)
             report.positions_corrected += 1
 
     def _reconcile_orders(

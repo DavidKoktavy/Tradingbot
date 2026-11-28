@@ -28,6 +28,7 @@ import argparse
 import asyncio
 import json
 import sys
+from datetime import UTC
 from decimal import Decimal
 from pathlib import Path
 
@@ -105,8 +106,8 @@ def cmd_positions(args: argparse.Namespace) -> int:
     print(f"{'Instrument':<24} {'Qty':>12} {'Avg cost':>12} {'Realised':>12}")
     for p in positions:
         print(
-            f"{str(p.instrument):<24} {str(p.quantity):>12} "
-            f"{str(p.average_cost):>12} {str(p.realized_pnl):>12}"
+            f"{p.instrument!s:<24} {p.quantity!s:>12} "
+            f"{p.average_cost!s:>12} {p.realized_pnl!s:>12}"
         )
     return 0
 
@@ -265,11 +266,12 @@ def _run_simulation_replay(args: argparse.Namespace) -> int:
     This is the most direct, zero-setup way to watch the full
     strategy -> risk -> order -> fill -> portfolio chain actually run.
     """
+    from datetime import datetime
+
     from broker.execution_listener import ExecutionListener
     from broker.order_manager import OrderManager
     from broker.simulated_broker import SimulatedBrokerGateway
     from data.models import MarketSnapshot
-    from datetime import datetime, timezone
 
     settings = get_settings()
     bars = _load_bars(args.data)
@@ -351,7 +353,7 @@ def _run_simulation_replay(args: argparse.Namespace) -> int:
             # replay — do not use this for anything resembling a backtest.
             feed.snapshots[str(instrument)] = MarketSnapshot(
                 instrument=instrument,
-                timestamp=datetime.now(timezone.utc),
+                timestamp=datetime.now(UTC),
                 bid=bar.close - 0.02,
                 ask=bar.close + 0.02,
                 last=bar.close,
@@ -659,7 +661,7 @@ def cmd_dashboard(args: argparse.Namespace) -> int:
 
 def _load_bars(path: str) -> list:
     """Load OHLCV bars from CSV or JSON."""
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     from data.models import Bar
 
@@ -684,7 +686,7 @@ def _load_bars(path: str) -> list:
         except ValueError:
             continue
         if ts.tzinfo is None:
-            ts = ts.replace(tzinfo=timezone.utc)
+            ts = ts.replace(tzinfo=UTC)
         try:
             bars.append(
                 Bar(
@@ -723,7 +725,7 @@ def _gateway_and_feed_for_mode(mode: TradingMode, container, args, ibkr_client=N
     if mode is TradingMode.PAPER:
         if ibkr_client is None:
             raise ValueError("PAPER mode requires an already-connected ibkr_client")
-        gateway = IBKROrderGateway(ibkr_client._ib)  # noqa: SLF001
+        gateway = IBKROrderGateway(ibkr_client._ib)
         feed = LiveMarketDataFeed(
             ibkr_client,
             container.instruments,

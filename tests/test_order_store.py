@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -29,7 +29,7 @@ def test_duplicate_intent_within_window_rejected():
 
 def test_duplicate_allowed_after_window_expires():
     store = OrderStore(dedupe_window_seconds=60)
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     store.record_intent(_intent(), now=now)
     later = now + timedelta(seconds=61)
     store.check_duplicate(_intent(), now=later)  # should not raise

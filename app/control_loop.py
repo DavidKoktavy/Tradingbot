@@ -32,7 +32,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 
 import structlog
@@ -58,7 +58,7 @@ from monitoring.alerts import (
 from monitoring.journal import TradeJournal
 from monitoring.metrics import M, MetricsRegistry
 from portfolio.arbitration import SignalArbitrator
-from portfolio.portfolio_manager import AccountState, PortfolioManager
+from portfolio.portfolio_manager import PortfolioManager
 from risk.kill_switch import HaltReason, KillSwitch, KillSwitchTrigger, TradingHalt
 from risk.risk_engine import RiskEngine
 from strategies.base import StrategyContext
@@ -77,12 +77,12 @@ class LoopStats:
     orders_submitted: int = 0
     submission_failures: int = 0
     reconciliations: int = 0
-    started_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    started_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     last_cycle_at: datetime | None = None
 
     @property
     def uptime_seconds(self) -> float:
-        return (datetime.now(timezone.utc) - self.started_at).total_seconds()
+        return (datetime.now(UTC) - self.started_at).total_seconds()
 
 
 @dataclass
@@ -217,7 +217,7 @@ class ControlLoop:
         """One iteration. Never raises: a fault is contained and counted."""
         try:
             self.stats.cycles += 1
-            self.stats.last_cycle_at = datetime.now(timezone.utc)
+            self.stats.last_cycle_at = datetime.now(UTC)
             self._metrics.increment(M.CYCLES)
             self._metrics.set_gauge(
                 M.KILL_SWITCH_ACTIVE, 1.0 if self._kill_switch.is_active else 0.0
@@ -256,7 +256,7 @@ class ControlLoop:
                 self._journal.flush()
             self.stats.consecutive_failures = 0
 
-        except Exception as exc:  # noqa: BLE001 — the loop must not die
+        except Exception as exc:
             self.stats.consecutive_failures += 1
             log.exception(
                 "loop.cycle_failed",
@@ -480,8 +480,8 @@ class ControlLoop:
         """
         self.stats.reconciliations += 1
         try:
-            broker_positions = await self._orders._gateway.positions()  # noqa: SLF001
-            broker_orders = await self._orders._gateway.open_orders()  # noqa: SLF001
+            broker_positions = await self._orders._gateway.positions()
+            broker_orders = await self._orders._gateway.open_orders()
         except Exception as exc:  # noqa: BLE001
             log.error("loop.reconcile_failed", error=str(exc))
             self._halt.set(HaltReason.RECONCILIATION_PENDING, f"Reconcile failed: {exc}")

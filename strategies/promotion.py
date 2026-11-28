@@ -37,7 +37,7 @@ Design decisions:
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import StrEnum
 
 import structlog
@@ -103,7 +103,7 @@ class ResearchProposal(BaseModel):
     model_config = {"frozen": True}
 
     proposal_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     name: str
     version: str = "0.1.0"
     hypothesis: str
@@ -119,7 +119,7 @@ class HumanApproval(BaseModel):
 
     approver: str = Field(min_length=1)
     rationale: str = Field(min_length=1)
-    approved_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    approved_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     reviewed_backtest: bool = False
     reviewed_paper_results: bool = False
 
@@ -147,7 +147,7 @@ class HumanApproval(BaseModel):
 
 class StageRecord(BaseModel):
     stage: PromotionStage
-    entered_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    entered_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     passed: bool = False
     detail: str = ""
     failures: list[str] = Field(default_factory=list)

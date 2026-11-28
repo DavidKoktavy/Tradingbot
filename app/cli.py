@@ -142,7 +142,7 @@ def cmd_backtest(args: argparse.Namespace) -> int:
     from data.models import Instrument
     from strategies.registry import registry
 
-    settings = get_settings()
+    get_settings()  # fail fast on invalid configuration
     _print_banner(TradingMode.BACKTEST)
 
     bars = _load_bars(args.data)
@@ -180,7 +180,7 @@ def cmd_overfitting_check(args: argparse.Namespace) -> int:
     from data.models import Instrument
     from strategies.registry import registry
 
-    settings = get_settings()
+    get_settings()  # fail fast on invalid configuration
     _print_banner(TradingMode.BACKTEST)
 
     bars = _load_bars(args.data)
@@ -682,7 +682,7 @@ def _load_bars(path: str) -> list:
     for row in rows:
         raw_ts = str(row.get("timestamp") or row.get("date") or row.get("time"))
         try:
-            ts = datetime.fromisoformat(raw_ts.replace("Z", "+00:00"))
+            ts = datetime.fromisoformat(raw_ts)
         except ValueError:
             continue
         if ts.tzinfo is None:

@@ -311,14 +311,14 @@ def test_grid_search_and_grid_search_with_trials_agree_on_winner():
     full version -- it should be a strict subset of the same computation,
     not a separate code path that could drift."""
     bars = _bars(_trending_series())
-    kwargs = dict(
-        strategy_cls=MACrossoverStrategy,
-        params_cls=MACrossoverParams,
-        grid={"fast_period": [5, 10], "slow_period": [20, 30], "atr_period": [10]},
-        bars=bars,
-        instrument=Instrument(symbol="AAPL"),
-        bar_size="1 day",
-    )
+    kwargs = {
+        "strategy_cls": MACrossoverStrategy,
+        "params_cls": MACrossoverParams,
+        "grid": {"fast_period": [5, 10], "slow_period": [20, 30], "atr_period": [10]},
+        "bars": bars,
+        "instrument": Instrument(symbol="AAPL"),
+        "bar_size": "1 day",
+    }
     params_a, metrics_a, tested_a = grid_search(**kwargs)
     params_b, metrics_b, _, tested_b = grid_search_with_trials(**kwargs)
     assert tested_a == tested_b

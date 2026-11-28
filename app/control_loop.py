@@ -271,8 +271,8 @@ class ControlLoop:
             if self._journal is not None:
                 try:
                     self._journal.flush()
-                except Exception:  # noqa: BLE001
-                    pass
+                except Exception:  # a failed flush must not break the loop
+                    log.warning("journal.flush_failed", exc_info=True)
 
     async def _flush_alerts(self) -> None:
         """Deliver alerts queued by synchronous code. Never raises."""

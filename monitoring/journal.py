@@ -285,8 +285,8 @@ class TradeJournal:
             try:
                 unrealised = self._portfolio.unrealized_pnl(prices)
                 gross = self._portfolio.gross_exposure(prices)
-            except Exception:  # noqa: BLE001 — missing marks are expected
-                pass
+            except Exception:  # missing marks are expected
+                log.debug("journal.marks_unavailable", exc_info=True)
         try:
             self._repo.save_account_snapshot(
                 equity=account.equity,

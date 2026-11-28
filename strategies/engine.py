@@ -72,12 +72,11 @@ class StrategyEngine:
                     )
             except Exception as exc:
                 self._failures[strategy.name] += 1
-                log.error(
+                log.exception(
                     "strategy.failed",
                     strategy=strategy.name,
                     error=str(exc),
                     consecutive_failures=self._failures[strategy.name],
-                    exc_info=True,
                 )
                 if self._failures[strategy.name] >= self._max_failures:
                     self._disabled.add(strategy.name)

@@ -37,11 +37,8 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e ".[dev]"
 
-      # Only rules that catch real bugs (syntax errors, undefined names,
-      # redefinitions). The full ruff/mypy backlog is tracked separately and
-      # is not a gate yet.
-      - name: Lint for real bugs
-        run: ruff check . --select E9,F63,F7,F82,F811 --output-format github
+      - name: Lint
+        run: ruff check . --output-format github
 
       - name: Run test suite
         run: pytest -q

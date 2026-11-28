@@ -186,8 +186,8 @@ class StrategyCandidate(BaseModel):
 
     def audit_trail(self) -> str:
         lines = [
-            f"Candidate {self.candidate_id} — {self.proposal.name} "
-            f"v{self.proposal.version} (proposed by {self.proposal.proposed_by})",
+            (f"Candidate {self.candidate_id} — {self.proposal.name} "
+            f"v{self.proposal.version} (proposed by {self.proposal.proposed_by})"),
             f"Hypothesis: {self.proposal.hypothesis}",
             f"Current stage: {self.stage}",
         ]

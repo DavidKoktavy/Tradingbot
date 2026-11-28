@@ -22,6 +22,7 @@ import time
 from collections import deque
 from dataclasses import dataclass, field
 from threading import Lock
+from typing import Self
 
 import structlog
 
@@ -165,7 +166,7 @@ class _Timer:
         self._labels = labels
         self._start = 0.0
 
-    def __enter__(self) -> _Timer:
+    def __enter__(self) -> Self:
         self._start = time.perf_counter()
         return self
 

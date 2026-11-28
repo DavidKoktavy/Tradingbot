@@ -93,8 +93,8 @@ class BacktestResult:
     def summary(self) -> str:
         lines = [
             self.metrics.summary(),
-            f"Orders: {self.orders_submitted} submitted, {self.orders_filled} filled, "
-            f"{self.orders_partially_filled} partial",
+            (f"Orders: {self.orders_submitted} submitted, {self.orders_filled} filled, "
+            f"{self.orders_partially_filled} partial"),
         ]
         if self.rejections:
             top = sorted(self.rejections.items(), key=lambda kv: -kv[1])

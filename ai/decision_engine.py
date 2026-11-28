@@ -303,11 +303,15 @@ class AIDecisionEngine:
         side = OrderSide.BUY if decision.action is AIAction.BUY else OrderSide.SELL
 
         # Don't stack onto an existing same-side position.
-        if position is not None and not position.is_flat:
-            if (side is OrderSide.BUY and position.is_long) or (
-                side is OrderSide.SELL and position.is_short
-            ):
-                return None
+        if (
+            position is not None
+            and not position.is_flat
+            and (
+                (side is OrderSide.BUY and position.is_long)
+                or (side is OrderSide.SELL and position.is_short)
+            )
+        ):
+            return None
 
         nominal = Decimal(1)
         if equity > 0 and price > 0:

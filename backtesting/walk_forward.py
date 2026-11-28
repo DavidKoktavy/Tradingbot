@@ -108,12 +108,9 @@ class DegradationReport:
             and self.out_of_sample.total_return < 0
         ):
             return True
-        if (
-            self.n_combinations_tested > 10
-            and self.out_of_sample.n_trades < self.n_combinations_tested
-        ):
-            return True
-        return False
+        return self.n_combinations_tested > 10 and (
+            self.out_of_sample.n_trades < self.n_combinations_tested
+        )
 
     def summary(self) -> str:
         lines = [
@@ -283,8 +280,8 @@ def grid_search_with_trials(
         kwargs = dict(zip(keys, combo))
         try:
             params = params_cls(**kwargs)
-        except Exception:
-            continue  # invalid parameter combination (e.g. fast >= slow)
+        except Exception:  # noqa: BLE001, S112 - invalid parameter combinations are expected
+            continue
         result = _run(
             strategy_cls, params, bars, instrument, cost_model, risk_limits,
             bar_size, initial_equity,

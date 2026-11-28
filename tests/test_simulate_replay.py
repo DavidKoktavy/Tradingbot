@@ -63,7 +63,7 @@ def test_simulate_replay_reports_fills_matching_orders(tmp_path, capsys):
         "--data", str(csv_file),
     ])
     output = capsys.readouterr().out
-    line = [l for l in output.splitlines() if "Orders submitted" in l][0]
+    line = next(l for l in output.splitlines() if "Orders submitted" in l)
     assert "Fills:" in line
 
 
@@ -125,6 +125,6 @@ def test_replayed_bars_are_not_rejected_as_stale(tmp_path, capsys):
     ])
     assert code == 0
     output = capsys.readouterr().out
-    line = [l for l in output.splitlines() if "Orders submitted" in l][0]
+    line = next(l for l in output.splitlines() if "Orders submitted" in l)
     submitted = int(line.split("Orders submitted:")[1].split()[0])
     assert submitted > 0, "orders were rejected — the staleness bug has regressed"

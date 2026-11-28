@@ -32,7 +32,7 @@ if not url:
         from app.config import get_settings
 
         url = get_settings().database_url.get_secret_value()
-    except Exception:
+    except Exception:  # noqa: BLE001 - any config failure falls back to alembic.ini
         url = None
 if url:
     # Alembic runs migrations synchronously, but the application uses an

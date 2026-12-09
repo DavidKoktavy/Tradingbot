@@ -40,7 +40,7 @@ independent, explicitly-set environment values checked at startup
 ```bash
 pip install -e ".[dev]"
 cp .env.example .env          # never commit real credentials
-pytest                        # 496 tests, no network required
+pytest                        # 829 tests, no network required
 
 python -m trading_agent status
 python -m trading_agent strategies
@@ -70,13 +70,13 @@ pytest
 | 1 | Architecture, repo structure, typed configuration ✅ |
 | 2 | Market data abstraction + IBKR connection ✅ |
 | 3 | Portfolio, positions, order management ✅ |
-| 4 | Risk engine ✅ (this commit) |
-| 5 | Strategy framework + example strategies |
-| 6 | Backtesting engine |
-| 7 | AI decision layer |
-| 8 | Paper trading |
-| 9 | Monitoring + dashboard |
-| 10 | Hardening, testing, deployment |
+| 4 | Risk engine ✅ |
+| 5 | Strategy framework + four reference strategies ✅ |
+| 6 | Backtesting engine, including the Deflated Sharpe Ratio ✅ |
+| 7 | AI decision layer (proposes; the deterministic risk engine decides) ✅ |
+| 8 | Paper trading ✅ code. End-to-end validation against the IBKR paper account is still open ([#5](https://github.com/DavidKoktavy/Tradingbot/issues/5)) |
+| 9 | Monitoring + dashboard ✅ |
+| 10 | Hardening, testing, deployment 🔄 in progress. CI, the Docker image and Alembic migrations are in place. Live-paper validation is outstanding |
 
 ## Autonomous order submission notes
 
